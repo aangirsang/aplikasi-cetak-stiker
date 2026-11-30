@@ -1,0 +1,88 @@
+<div class="popup" id="popup-pengguna">
+    <div class="content-popup-pengguna">
+        <form id="form-popup-pengguna">
+            <h2>Data Pengguna</h2>
+            <div class="popup-pengguna-grid">
+                <div class="popup-pengguna-kiri">
+                    <div class="desain-item">
+                        <button type="button"
+                                class="menu-btn"
+                                onclick="toggleMenuImagePengguna(this,event)">
+                            <span class="material-symbols-sharp">more_vert</span>
+                        </button>
+
+                        <div class="dropdown-menu">
+                            <div onclick="pilihGambarPengguna()">Pilih Gambar</div>
+                            <div onclick="hapusGambarPengguna()">Hapus Gambar</div>
+                            <div onclick="lihatGambarPengguna()">Lihat Gambar</div>
+                        </div>
+
+                        <!-- PREVIEW -->
+                        <div class="preview-container"
+                             id="popup-pengguna-continer-gambar">
+
+                            <div class="loading-spinner"></div>
+
+                            <img
+                                    id="popup-pengguna-gambar"
+                                    class="preview-img"
+                                    src=""
+                                    alt="gambar"
+                                    onclick="lihatGambarPengguna()"
+                            >
+
+                            <input
+                                    type="file"
+                                    id="popup-pengguna-file-input"
+                                    accept="image/*"
+                                    hidden>
+                        </div>
+                    </div>
+                </div>
+                <div class="popup-pengguna-kanan">
+                    <div class="input-group">
+                        <input
+                                type="text"
+                                id="popup-pengguna-nama-lengkap"
+                                placeholder=" "
+                                autocomplete="off"
+                                readonly>
+
+                        <label for="popup-pengguna-nama-lengkap">
+                            Nama Lengkap
+                        </label>
+                    </div>
+
+                    <div class="input-group">
+                        <input
+                                type="text"
+                                id="popup-pengguna-nama-pengguna"
+                                placeholder=" "
+                                autocomplete="off">
+
+                        <label for="popup-pengguna-nama-pengguna">
+                            Nama Pengguna
+                        </label>
+                    </div>
+                    <div class="input-group">
+                        <input
+                                type="text"
+                                id="popup-pengguna-level"
+                                placeholder=" "
+                                autocomplete="off"
+                                readonly>
+
+                        <label for="popup-pengguna-level">
+                            Level Pengguna
+                        </label>
+                    </div>
+                </div>
+            </div>
+            <div class="popup-actions">
+                <button type="button" id="ganti-popup-pengguna">Ganti Password</button>
+                <button type="button" id="edit-popup-pengguna">Simpan Perubahan</button>
+                <button type="button" id="tutup-popup-pengguna">Tutup</button>
+            </div>
+        </form>
+    </div>
+</div>

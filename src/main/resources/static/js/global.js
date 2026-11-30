@@ -239,117 +239,40 @@ function togglePassword(inputId, button) {
     }
 }
 
-function convertToWebp(
-    file,
-    maxSize = 2048,
-    quality = 0.8
-) {
+async function convertToWebp(file, maxSize = 800, quality = 0.8) {
+    // Baca ukuran asli dulu tanpa resize
+    const probe = await createImageBitmap(file);
+    let width = probe.width;
+    let height = probe.height;
+    probe.close();
 
-    return new Promise(
-        (resolve, reject) => {
+    const ratio = Math.min(1, maxSize / width, maxSize / height);
+    width = Math.round(width * ratio);
+    height = Math.round(height * ratio);
 
-            const img =
-                new Image();
+    // Dekode + resize langsung ke ukuran target
+    const bitmap = await createImageBitmap(file, {
+        resizeWidth: width,
+        resizeHeight: height,
+        resizeQuality: "medium"
+    });
 
-            img.onload = () => {
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    canvas.getContext("2d").drawImage(bitmap, 0, 0);
+    bitmap.close();
 
-                let width =
-                    img.width;
+    const blob = await new Promise(resolve =>
+        canvas.toBlob(resolve, "image/webp", quality)
+    );
 
-                let height =
-                    img.height;
+    if (!blob) throw new Error("Gagal convert WebP");
 
-                if(
-                    width > maxSize ||
-                    height > maxSize
-                ){
-
-                    const ratio =
-                        Math.min(
-                            maxSize / width,
-                            maxSize / height
-                        );
-
-                    width =
-                        Math.round(
-                            width * ratio
-                        );
-
-                    height =
-                        Math.round(
-                            height * ratio
-                        );
-                }
-
-                const canvas =
-                    document.createElement(
-                        "canvas"
-                    );
-
-                canvas.width =
-                    width;
-
-                canvas.height =
-                    height;
-
-                const ctx =
-                    canvas.getContext(
-                        "2d"
-                    );
-
-                ctx.drawImage(
-                    img,
-                    0,
-                    0,
-                    width,
-                    height
-                );
-
-                canvas.toBlob(
-                    blob => {
-
-                        if(!blob){
-
-                            reject(
-                                new Error(
-                                    "Gagal convert WebP"
-                                )
-                            );
-
-                            return;
-                        }
-
-                        const webpFile =
-                            new File(
-                                [blob],
-                                file.name.replace(
-                                    /\.[^.]+$/,
-                                    ".webp"
-                                ),
-                                {
-                                    type:
-                                        "image/webp"
-                                }
-                            );
-
-                        resolve(
-                            webpFile
-                        );
-
-                    },
-                    "image/webp",
-                    quality
-                );
-            };
-
-            img.onerror =
-                reject;
-
-            img.src =
-                URL.createObjectURL(
-                    file
-                );
-        }
+    return new File(
+        [blob],
+        file.name.replace(/\.[^.]+$/, ".webp"),
+        { type: "image/webp" }
     );
 }
 
@@ -835,5 +758,3 @@ function handleSessionExpired() {
     if (isLoginOverlayShown) return; // cegah trigger berkali-kali
     tampilkanLogin("Sesi Anda telah berakhir, silakan login kembali");
 }
-
-class SessionExpiredError extends Error {}

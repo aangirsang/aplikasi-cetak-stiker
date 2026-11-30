@@ -228,6 +228,12 @@ function updateProfile(user) {
         </div>
     `;
 
+    container.querySelector(".profile-photo")
+        .addEventListener("click", async () => {
+            await initPopupPengguna();
+            await showPopupPengguna(user.id);
+        });
+
     container.querySelector(".profile-nama").textContent = user.namaLengkap ?? "";
     container.querySelector(".profile-level").textContent = user.level ?? "";
 

@@ -7,32 +7,25 @@ import org.springframework.web.multipart.MultipartFile
 import java.io.File
 import java.util.UUID
 
-
 @Service
 class UploadService(
     private val pathProvider: AppPathProvider
 ) {
 
-    fun uploadGambar(
-        files: List<MultipartFile>
-    ): List<UploadResponse> {
+    private val allowedTifExt = setOf("tif", "tiff", "webp")
+    private val allowedCdrExt = setOf("cdr")
 
-        val folder =
-            pathProvider.uploadImageDir().canonicalFile
+    fun uploadGambar(files: List<MultipartFile>): List<UploadResponse> {
+        require(files.size == 1) { "Harus mengunggah tepat satu file" }
 
-        if (!folder.exists()) {
-            folder.mkdirs()
-        }
+        val folder = ensureDir(pathProvider.uploadImageDir())
 
         return files.map { file ->
+            require(!file.isEmpty) { "File kosong" }
+            require(isWebp(file)) { "Hanya file WebP yang diizinkan" }
 
-            val fileName =
-                "${UUID.randomUUID()}.webp"
-
-            val destination =
-                File(folder, fileName)
-
-            file.transferTo(destination)
+            val fileName = "${UUID.randomUUID()}.webp"
+            file.transferTo(File(folder, fileName))
 
             UploadResponse(
                 namaFile = fileName,
@@ -41,60 +34,57 @@ class UploadService(
         }
     }
 
-    fun uploadCdr(
-        file: MultipartFile,
-        fileName: String
-    ): UploadResponse {
+    fun uploadTif(files: List<MultipartFile>): List<UploadResponse> {
+        require(files.isNotEmpty()) { "Tidak ada file yang diunggah" }
 
-        val folder =
-            pathProvider.uploadCdrDir().canonicalFile
-
-        if (!folder.exists()) {
-            folder.mkdirs()
-        }
-
-        val destination =
-            File(folder, fileName)
-
-        file.transferTo(destination)
-
-        return UploadResponse(
-            namaFile = fileName,
-            path = pathProvider.uploadCdrUrl(fileName)
-        )
-    }
-
-    fun uploadTif(
-        files: List<MultipartFile>
-    ): List<UploadResponse> {
-
-        val tifFolder = pathProvider.uploadTifDir().canonicalFile
-        val previewFolder = pathProvider.uploadTifDir().canonicalFile
-
-        tifFolder.mkdirs()
-        previewFolder.mkdirs()
+        // TIF dan preview WebP disimpan di folder yang sama (sesuai AppPathProvider)
+        val folder = ensureDir(pathProvider.uploadTifDir())
 
         return files.map { file ->
+            require(!file.isEmpty) { "File kosong" }
 
-            val isWebp = file.originalFilename!!
-                .lowercase()
-                .endsWith(".webp")
+            val dest = safeDestination(folder, file.originalFilename)
+            require(dest.extension.lowercase() in allowedTifExt) { "Ekstensi tidak diizinkan" }
 
-            val folder =
-                if (isWebp) previewFolder else tifFolder
-
-            val destination =
-                File(folder, file.originalFilename!!)
-
-            file.transferTo(destination)
+            file.transferTo(dest)
 
             UploadResponse(
-                namaFile = file.originalFilename!!,
-                path = if (isWebp)
-                    pathProvider.uploadTifUrl(file.originalFilename!!)
-                else
-                    pathProvider.uploadTifUrl(file.originalFilename!!)
+                namaFile = dest.name,
+                path = pathProvider.uploadTifUrl(dest.name)
             )
         }
+    }
+
+    // ---------------------------------------------------------------
+    // Helper
+    // ---------------------------------------------------------------
+
+    private fun ensureDir(dir: File): File {
+        val f = dir.canonicalFile
+        if (!f.exists() && !f.mkdirs()) {
+            throw IllegalStateException("Gagal membuat folder: $f")
+        }
+        return f
+    }
+
+    /** Buang bagian direktori dari nama dari client dan pastikan tujuan tetap di dalam folder. */
+    private fun safeDestination(folder: File, rawName: String?): File {
+        val name = (rawName ?: "")
+            .substringAfterLast('/')
+            .substringAfterLast('\\')
+            .trim()
+
+        require(name.isNotEmpty() && name != "." && name != "..") { "Nama file tidak valid" }
+
+        val dest = File(folder, name).canonicalFile
+        require(dest.parentFile == folder) { "Nama file tidak valid" }
+        return dest
+    }
+
+    private fun isWebp(file: MultipartFile): Boolean {
+        val header = file.inputStream.use { it.readNBytes(12) }
+        return header.size == 12 &&
+                String(header, 0, 4, Charsets.US_ASCII) == "RIFF" &&
+                String(header, 8, 4, Charsets.US_ASCII) == "WEBP"
     }
 }

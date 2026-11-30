@@ -30,7 +30,7 @@ async function initDataPengguna() {
         await loadTablePengguna();
     });
 
-    getEl("btn-tambah-data-pengguna").addEventListener("click", () => showPopupPengguna());
+    getEl("btn-tambah-data-pengguna").addEventListener("click", () => showPopupDataPengguna());
     getEl("btn-popup-data-pengguna-batal").addEventListener("click", closePopupPengguna);
     getEl("btn-popup-data-pengguna-simpan").addEventListener("click", () => simpanDataPengguna());
 
@@ -194,7 +194,7 @@ function createRowPengguna(item){
             <td>
                 <div class="actions">
                     <button
-                        onclick="showPopupPengguna('${item.id}')">
+                        onclick="showPopupDataPengguna('${item.id}')">
                         <span class="material-symbols-sharp">edit</span>
                     </button>
 
@@ -286,7 +286,7 @@ function initOptionLevel(){
 }
 
 // POPUP
-function showPopupPengguna(id = null){
+function showPopupDataPengguna(id = null){
 
     const popup = getEl("popup-data-pengguna");
     const popupTitle = getEl("popup-data-pengguna-title");
@@ -580,7 +580,7 @@ async function simpanDataPengguna() {
     } catch (e) {
         showToast(e.message, "error");
     } finally {
-        hideLoading();
+        await hideLoading();
     }
 
 }
@@ -766,5 +766,5 @@ function isGambarBerubah(){
 
 window.initDataPengguna = initDataPengguna;
 window.sortTablePengguna = sortTablePengguna;
-window.showPopupPengguna = showPopupPengguna;
+window.showPopupDataPengguna = showPopupDataPengguna;
 window.konfirmasiHapusPengguna = konfirmasiHapusPengguna;
