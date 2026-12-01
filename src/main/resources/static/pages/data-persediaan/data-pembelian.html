@@ -5,6 +5,9 @@
             <label>
                 <input type="text" id="txt-cari-data-pembelian" placeholder="Cari Data Pembelian">
             </label>
+            <button type="button" id="hapus-cari-data-beli" class="search-clear" aria-label="Hapus pencarian" hidden>
+                <span class="material-symbols-sharp">close</span>
+            </button>
         </div>
         <!-- RANGE TANGGAL -->
         <div class="date-range-box">
@@ -44,7 +47,10 @@
                 <tbody id="tbl-body-data-pembelian"></tbody>
             </table>
         </div>
-        <div id="pagination" class="pagination"></div>
+        <div id="pagination-bar" class="pagination-bar">
+            <div id="pagination" class="pagination"></div>
+            <div id="pembelian-count" class="pagination-info pagination-right">Total cetak: 0</div>
+        </div>
     </div>
 
     <!--POPUP PEMBELIAN-->

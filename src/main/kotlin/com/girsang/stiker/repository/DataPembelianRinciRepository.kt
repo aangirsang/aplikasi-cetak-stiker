@@ -20,4 +20,11 @@ interface DataPembelianRinciRepository: JpaRepository<DataPembelianRinci, String
         awal: Long?,
         akhir: Long?
     ): List<DataPembelianRinci>
+
+    @Query("""
+        SELECT r FROM DataPembelianRinci r
+        JOIN FETCH  r.dataBarang
+        WHERE r.dataPembelian.id = :pembelianId
+    """)
+    fun findByPembelianId(pembelianId: String): List<DataPembelianRinci>
 }

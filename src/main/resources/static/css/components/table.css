@@ -96,40 +96,74 @@ thead th {
     transform: translateX(6px);
 }
 
-.detail-table{
-    display: none;
+/* HAPUS aturan display:none dan display:table-row yang lama */
+
+.detail-table td{
+    padding: 0;
+    border: none;
 }
 
-.detail-table.show{
-    display: table-row;
+tr.detail-table{
+    height: 0;
 }
 
+tr.detail-table > td{
+    padding: 0 !important;
+    border: 0 !important;
+    height: 0;
+    line-height: 0;
+}
+
+/* kembalikan line-height untuk isi detail */
+tr.detail-table .detail-content{
+    line-height: normal;
+}
 .detail-content{
-    position: relative;
-    overflow-x: auto;
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    transition: grid-template-rows .3s ease, opacity .25s ease;
     background: transparent;
+}
 
-    margin-top: 0;
-    padding-top: 0;
+.detail-table.show .detail-content{
+    grid-template-rows: 1fr;
+    opacity: 1;
+}
+
+.detail-inner{
+    min-height: 0;
+    overflow: hidden;      /* ini yang memotong saat tinggi 0 */
+}
+
+/* scroll horizontal pindah ke wrapper tabel agar tidak bentrok dengan overflow hidden */
+.detail-scroll{
+    overflow-x: auto;
+    padding: 0 0 .5rem;   /* atas 0, bawah tetap .5rem */
+}
+
+/* hilangkan garis pemisah saat baris pembelian sedang terbuka */
+.pembelian-row.selected > td{
+    border-bottom: none;
 }
 
 .detail-horizontal-table{
     width: 100%;
-
-
     border-collapse: separate;
     border-spacing: 0;
-
-
     border: var(--border-button);
     border-radius: var(--border-radius-2);
-
     overflow: hidden;
+    margin: 0;
 }
 
 .detail-horizontal-table th,
 .detail-horizontal-table td{
     padding: 6px 10px;
+}
+
+@media (prefers-reduced-motion: reduce){
+    .detail-content{ transition: none; }
 }
 
 .cell-panjang {

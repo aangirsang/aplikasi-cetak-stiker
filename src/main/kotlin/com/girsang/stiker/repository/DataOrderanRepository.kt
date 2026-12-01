@@ -91,7 +91,7 @@ interface DataOrderanRepository: JpaRepository<DataOrderan, String> {
                OR LOWER(o.dataUMKM.namaUsaha) LIKE LOWER(CONCAT('%', :kata, '%')))
     """
     )
-    fun findTabel(
+    fun findTabelOrder(
         awal: Long?,
         akhir: Long?,
         kata: String?,

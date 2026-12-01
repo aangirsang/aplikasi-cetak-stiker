@@ -30,9 +30,6 @@ let selectUmkm = null;
 let stikerTerpilih = [];
 let rincian = [];
 
-const escHtml = s => String(s ?? "").replace(/[&<>"']/g,
-    c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
-
 async function initDataOrderan() {
 
     function debounce(fn, delay = 300) {
@@ -457,23 +454,6 @@ async function lihatStikerOrderan(id){
 function ukuranHalamanOrderan() {
     return Math.min(100, hitungRowsPerPageOrderan());
 }
-function siapkanPencarian(data) {
-    data.forEach(o => {
-        o._cari = [
-            o.namaPengguna,
-            o.namaUmkm,
-            o.faktur,
-            formatTanggal(o.tanggal),
-            o.totalStiker,
-            ...(o.rincian || []).map(r => `${r.namaStiker} ${r.kodeStiker} ${r.ukuranStiker}`)
-        ].join(" ").toLowerCase();
-
-        const hari = new Date(o.tanggal);
-        hari.setHours(0, 0, 0, 0);
-        o._hari = hari.getTime();
-    });
-    return data;
-}
 async function loadTabelDataOrderan(reload = false) {
     if (reload) await showLoading("Memuat Data Orderan..");
 
@@ -517,6 +497,7 @@ function bangunQueryOrderan() {
 
     return params;
 }
+
 // satu-satunya tempat yang tahu bentuk JSON dari backend
 function bacaResponseOrderan(json) {
     return {
@@ -527,67 +508,14 @@ function bacaResponseOrderan(json) {
     };
 }
 async function fetchDataOrderan() {
-    const response = await apiFetch(`${BASE_URL_ORDERAN}/data-tabel?${bangunQueryOrderan()}`);
+    const response = await apiFetch(
+        `${BASE_URL_ORDERAN}/data-tabel?${bangunQueryOrderan()}`);
 
     if (!response.ok) {
         throw new Error("Gagal Memuat Data Orderan!");
     }
 
     return bacaResponseOrderan(await response.json());
-}
-function getFilterDataOrderan() {
-    const keyword = cariDataOrderan;
-
-    // hitung batas tanggal SEKALI, bukan per baris
-    let awal = null, akhir = null;
-    if (tanggalAwalOrderan || tanggalAkhirOrderan) {
-        const a = new Date(tanggalAwalOrderan || tanggalAkhirOrderan);
-        a.setHours(0, 0, 0, 0);
-        awal = a.getTime();
-
-        const b = new Date(tanggalAkhirOrderan || tanggalAwalOrderan);
-        b.setHours(23, 59, 59, 999);
-        akhir = b.getTime();
-    }
-
-    return dataOrderan.filter(o =>
-        (awal === null || (o._hari >= awal && o._hari <= akhir)) &&
-        (!keyword || o._cari.includes(keyword))
-    );
-}
-function getsortedDataOrderan(data) {
-    return [...data].sort((a, b) => {
-        let valueA = a[sortFieldDataOrderan];
-        let valueB = b[sortFieldDataOrderan];
-
-        if (sortFieldDataOrderan === "namaPengguna") {
-            valueA = a.namaPengguna ?? ""
-            valueB = b.namaPengguna ?? ""
-        }
-
-        if (sortFieldDataOrderan === "namaUmkm") {
-            valueA = a.namaUmkm ?? ""
-            valueB = b.namaUmkm ?? ""
-        }
-
-        if (sortFieldDataOrderan === "faktur") {
-            valueA = a.faktur ?? ""
-            valueB = b.faktur ?? ""
-        }
-
-        if(typeof valueA === "string"){
-            const result =
-                valueA.localeCompare(valueB);
-
-            return sortDirectionOrderan === "asc"
-                ? result
-                : -result;
-        }
-
-        // number
-        const result = valueA - valueB;
-        return sortDirectionOrderan === "asc" ? result : -result;
-    })
 }
 
 function hitungRowsPerPageOrderan() {
@@ -686,19 +614,23 @@ function createTabelOrderan(item, isOpened) {
         </tr>
 
         <tr class="detail-table ${isOpened ? "show" : ""}" data-id="${escHtml(item.id)}">
-            <td colspan="5">
+            <td colspan="6">
                 <div class="detail-content">
-                    <table class="detail-horizontal-table">
-                        <thead>
-                            <tr>
-                                <th>Kode Stiker</th>
-                                <th>Nama Stiker</th>
-                                <th>Ukuran Stiker</th>
-                                <th>Jumlah</th>
-                            </tr>
-                        </thead>
-                        <tbody></tbody>
-                    </table>
+                    <div class="detail-inner">
+                        <div class="detail-scroll">
+                            <table class="detail-horizontal-table">
+                                <thead>
+                                    <tr>
+                                        <th>Kode Stiker</th>
+                                        <th>Nama Stiker</th>
+                                        <th>Ukuran Stiker</th>
+                                        <th>Jumlah</th>
+                                    </tr>
+                                </thead>
+                                <tbody></tbody>
+                            </table>
+                        </div>
+                    </div>
                 </div>
             </td>
         </tr>
@@ -706,7 +638,7 @@ function createTabelOrderan(item, isOpened) {
 }
 function htmlRincianOrderan(daftar) {
     if (!daftar.length) {
-        return `<tr><td colspan="4">Tidak ada rincian</td></tr>`;
+        return `<tr><td colspan="6">Tidak ada rincian</td></tr>`;
     }
     return daftar.map(r => `
         <tr>
@@ -728,10 +660,11 @@ async function muatRincianOrderan(id) {
     }
 
     const awal = tbodyRincianOrderan(id);
-    if (awal) awal.innerHTML = `<tr><td colspan="4">Memuat...</td></tr>`;
+    if (awal) awal.innerHTML = `<tr><td colspan="6">Memuat...</td></tr>`;
 
     try {
-        const response = await apiFetch(`${BASE_URL_ORDERAN}/${encodeURIComponent(id)}/rincian`);
+        const response = await apiFetch(
+            `${BASE_URL_ORDERAN}/${encodeURIComponent(id)}/rincian`);
         if (!response.ok) throw new Error("Gagal Memuat Rincian Orderan!");
 
         const data = await response.json();
@@ -743,15 +676,12 @@ async function muatRincianOrderan(id) {
     } catch (error) {
         console.error(error);
         const tb = tbodyRincianOrderan(id);
-        if (tb) tb.innerHTML = `<tr><td colspan="4">Gagal memuat rincian</td></tr>`;
+        if (tb) tb.innerHTML = `<tr><td colspan="6">Gagal memuat rincian</td></tr>`;
         showToast(error.message, "error");
     }
 }
 
 // panggil setelah edit atau hapus orderan
-function invalidasiRincianOrderan(id) {
-    id ? cacheRincianOrderan.delete(id) : cacheRincianOrderan.clear();
-}
 async function sortTabelOrderan(field) {
     if(sortFieldDataOrderan === field) {
         sortDirectionOrderan = sortDirectionOrderan === "asc" ? "desc" : "asc";
@@ -849,19 +779,6 @@ async function destroyDataOrderan() {
     reqIdOrderan++;
     cacheRincianOrderan.clear();
     openedDetailOrderanId = null;
-}
-function cariOrderan(nilai) {
-    clearTimeout(timerCariOrderan);
-    timerCariOrderan = setTimeout(() => {
-        cariDataOrderan = nilai;
-        currentPageOrderan = 1;
-        renderHalamanOrderan();
-    }, 300);
-}
-
-function terapkanFilterTanggalOrderan() {
-    currentPageOrderan = 1;
-    renderHalamanOrderan();
 }
 
 //CRUD

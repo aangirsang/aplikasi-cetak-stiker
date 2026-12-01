@@ -712,6 +712,9 @@ function pasangResizeTabel(tbodyId, { siap, rowsSaatIni, render }) {
     observer.observe(card);
 }
 
+const escHtml = s => String(s ?? "").replace(/[&<>"']/g,
+    c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+
 
 //CEK SESSION LOGIN
 async function apiFetch(url, options = {}) {

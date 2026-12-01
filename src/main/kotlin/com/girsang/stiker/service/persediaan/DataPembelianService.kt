@@ -4,14 +4,20 @@ import com.girsang.stiker.config.JenisRiwayatStok
 import com.girsang.stiker.model.mapper.PembelianMapper
 import com.girsang.stiker.model.dto.request.PembelianRequest
 import com.girsang.stiker.model.dto.request.PembelianRinciRequest
+import com.girsang.stiker.model.dto.response.OrderanTabelPageResponse
+import com.girsang.stiker.model.dto.response.PageInfo
 import com.girsang.stiker.model.dto.response.PembelianResponse
 import com.girsang.stiker.model.dto.response.PembelianRinciResponse
+import com.girsang.stiker.model.dto.response.TabelPembelianPageResponse
+import com.girsang.stiker.model.dto.response.TabelPembelianResponse
+import com.girsang.stiker.model.dto.response.TabelPembelianRinciResponse
 import com.girsang.stiker.model.entity.DataPembelian
 import com.girsang.stiker.model.entity.DataPembelianRinci
 import com.girsang.stiker.repository.DataBarangRepository
 import com.girsang.stiker.repository.DataPenggunaRepository
 import com.girsang.stiker.repository.DataPembelianRepository
 import com.girsang.stiker.repository.DataPembelianRinciRepository
+import org.springframework.data.domain.PageRequest
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.math.BigDecimal
@@ -199,4 +205,28 @@ class DataPembelianService(
             ?.minusNanos(1)
             ?.toInstant()
             ?.toEpochMilli()
+
+    //YANG BARU
+    @Transactional(readOnly = true)
+    fun tabelDataPembelian(
+        awal: Long?,
+        akhir: Long?,
+        kata: String?,
+        page: Int,
+        size: Int
+    ): TabelPembelianPageResponse {
+        val pageable = PageRequest.of(page.coerceAtLeast(0), size.coerceIn(1, 100))
+        val kataBersih = kata?.trim()?.ifBlank { null }
+
+        val hasil = repoPembelian.findTabelPembelian(awal, akhir, kataBersih, pageable)
+
+        return TabelPembelianPageResponse(
+            content = hasil.content,
+            page = PageInfo(hasil.size, hasil.number, hasil.totalElements, hasil.totalPages),
+        )
+    }
+
+    @Transactional(readOnly = true)
+    fun pembelianRinci(id: String): List<TabelPembelianRinciResponse> =
+        repoPembelianRinci.findByPembelianId(id).map { mapper.toTabelResponse(it) }
 }

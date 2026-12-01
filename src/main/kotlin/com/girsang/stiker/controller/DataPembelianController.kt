@@ -3,6 +3,8 @@ package com.girsang.stiker.controller
 import com.girsang.stiker.model.dto.request.PembelianRequest
 import com.girsang.stiker.model.dto.response.PembelianResponse
 import com.girsang.stiker.model.dto.response.PembelianRinciResponse
+import com.girsang.stiker.model.dto.response.TabelPembelianPageResponse
+import com.girsang.stiker.model.dto.response.TabelPembelianRinciResponse
 import com.girsang.stiker.service.persediaan.DataPembelianService
 import org.springframework.format.annotation.DateTimeFormat
 import org.springframework.http.HttpStatus
@@ -74,4 +76,22 @@ class DataPembelianController (
     ): Any {
         return pembelianService.getSemua(tanggalAwal, tanggalAkhir)
     }
+
+    //YANG BARU
+    @GetMapping("/data-tabel")
+    fun tabelDataPembelian(
+        @RequestParam(required = false) awal: Long?,
+        @RequestParam(required = false) akhir: Long?,
+        @RequestParam(required = false) kata: String?,
+        @RequestParam(defaultValue = "0") page: Int,
+        @RequestParam(defaultValue = "20") size: Int
+    ): TabelPembelianPageResponse {
+        return pembelianService.tabelDataPembelian(awal, akhir, kata, page, size)
+    }
+
+    @GetMapping("/{id}/rincian")
+    fun rincianPembelian(
+        @PathVariable id: String
+    ): ResponseEntity<List<TabelPembelianRinciResponse>> =
+        ResponseEntity.ok(pembelianService.pembelianRinci(id))
 }

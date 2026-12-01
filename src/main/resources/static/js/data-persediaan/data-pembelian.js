@@ -1,3 +1,9 @@
+let observerPembelian = null;
+let totalElementsPembelian = 0;
+let reqIdPembelian = 0;
+let timerCariPembelian = null;
+const cacheRincianPembelian = new Map();
+
 let isEditDataPembelian = false;
 
 let sortFieldPopupPembelian = "namaBarang";
@@ -7,7 +13,7 @@ let currentPagePembelian = 1;
 let cariDataPembelian = "";
 let tanggalAwalPembelian = "";
 let tanggalAkhirPembelian = "";
-const rowsPerPagePembelian = 15;
+let rowsPerPagePembelian = 12;
 
 let pickerDownload = "";
 let tanggalAwalDownloadPembelian = "";
@@ -25,11 +31,35 @@ let dataPembelianRinci = [];
 
 async function initDataPembelian(){
 
+    function debounce(fn, delay = 300) {
+        let timer;
+        return (...args) => {
+            clearTimeout(timer);
+            timer = setTimeout(() => fn(...args), delay);
+        };
+    }
+
+    dataPembelian = null;
+
     await initPilihBarang();
     await initPopupLoading();
     await initPopupHapus();
+
     await loadTabelDataPembelian(true);
     bersihPopupDataPembelian();
+
+    const card = getEl("tbl-body-data-pembelian").closest(".tabel-page-card");
+    observerPembelian = new ResizeObserver(debounce(() => {
+        // halaman sudah diganti: lepas sendiri
+        if (!card.isConnected) {
+            observerPembelian.disconnect();
+            return;
+        }
+        if (ukuranHalamanPembelian() !== rowsPerPagePembelian) {
+            renderHalamanPembelian();
+        }
+    }, 150));
+    observerPembelian.observe(card);
 
     getEl("btn-tambah-data-pembelian").addEventListener("click", () => showPopupPembelian());
     getEl("btn-popup-data-pembelian-simpan").addEventListener("click", () => simpanDataPembelian());
@@ -54,12 +84,15 @@ async function initDataPembelian(){
         });
 
 
-    getEl("txt-cari-data-pembelian").addEventListener("input", async function(){
-        cariDataPembelian = this.value.trim().toLowerCase();
-        currentPagePembelian = 1;
-        openedDetailPembelianId = null;
-        await loadTabelDataPembelian();
-    });
+    getEl("txt-cari-data-pembelian").addEventListener(
+        "input",
+        debounce(async (e) => {
+            cariDataPembelian = e.target.value.trim();
+            currentPagePembelian = 1;
+            openedDetailPembelianId = null;
+            await loadTabelDataPembelian();
+        }, 300)
+    );
 
     const picker = flatpickr("#cari-range-tanggal-data-pembelian", {
         locale: "id",
@@ -88,6 +121,22 @@ async function initDataPembelian(){
                 tanggalAkhirDownloadPembelian = selectedDates[1];
             }
         }
+    });
+
+    // Hapus Pencarian
+    const inputCariPembelian = getEl("txt-cari-data-pembelian");
+    const tombolHapusCari = getEl("hapus-cari-data-beli");
+
+    function updateTombolHapusCari() {
+        tombolHapusCari.hidden = inputCariPembelian.value === "";
+    }
+
+    inputCariPembelian.addEventListener("input", updateTombolHapusCari);
+
+    tombolHapusCari.addEventListener("click", () => {
+        inputCariPembelian.value = "";
+        inputCariPembelian.dispatchEvent(new Event("input", { bubbles: true })); // picu pencarian ulang
+        inputCariPembelian.focus();
     });
 
     document.removeEventListener("click", closeDetailPembelianOutside);
@@ -158,135 +207,153 @@ async function tampilPopupPilihBarang() {
     });
 }
 
+
 // TABEL
+function bacaResponsePembelian(json) {
+    return {
+        items:         json.content ?? [],
+        totalElements: json.page?.totalElements ?? json.totalElements ?? 0,
+        totalPages:    json.page?.totalPages    ?? json.totalPages    ?? 0
+    };
+}
+function ukuranHalamanPembelian() {
+    return Math.min(100, hitungRowsPerPagePembelian());
+}
+function hitungRowsPerPagePembelian() {
+    if(modeResponsive()) return ROWS_TETAP_RESPONSIVE;
+
+    const tbody = getEl("tbl-body-data-pembelian");
+    const card = tbody?.closest(".tabel-page-card");
+    if(!card) return rowsPerPagePembelian;
+
+    const thead = card.querySelector("thead");
+    const row = tbody.querySelector("tr");
+
+    const remPx = parseFloat(getComputedStyle(document.documentElement).fontSize);
+    const rowHeight = row ? row.getBoundingClientRect().height : remPx * 2.8;
+
+    const available = card.clientHeight - (thead ? thead.offsetHeight : 0);
+    return Math.max(1, Math.floor(available / rowHeight));
+}
+async function renderHalamanPembelian(ukurUlang = true) {
+    if(!getEl("tbl-body-data-pembelian")) return;
+
+    const myReq = ++reqIdPembelian;
+    rowsPerPagePembelian = ukuranHalamanPembelian();
+
+    try {
+        const hasil = await fetchDataPembelian();
+
+        if(myReq !== reqIdPembelian || !getEl("tbl-body-data-pembelian")) return;
+
+        if(hasil.totalPages > 0 && currentPagePembelian > hasil.totalPages) {
+            currentPagePembelian = hasil.totalPages;
+            return renderHalamanPembelian(ukurUlang);
+        }
+
+        totalElementsPembelian = hasil.totalElements;
+
+        getEl("pembelian-count").textContent = `Total Pembelian: ${hasil.totalElements} Pembelian`;
+
+        renderTabelPembelian(hasil.items);
+        loadPagination("pagination", hasil.totalElements, currentPagePembelian,
+            rowsPerPagePembelian, changePagePembelian);
+
+        if(ukurUlang && ukuranHalamanPembelian() !== rowsPerPagePembelian) {
+            return renderHalamanPembelian(false);
+        }
+    } catch (error) {
+        if (myReq !== reqIdPembelian) return;
+        console.error(error);
+        showToast(error.message, "error");
+    }
+}
+function bangunQueryPembelian() {
+    const params = new URLSearchParams({
+        page: currentPagePembelian - 1,
+        size: rowsPerPagePembelian
+    });
+
+    if(tanggalAkhirPembelian || tanggalAkhirPembelian) {
+        const a = new Date(tanggalAwalPembelian || tanggalAkhirPembelian);
+        a.setHours(0,0,0,0);
+        const b = new Date(tanggalAkhirPembelian || tanggalAwalPembelian);
+        b.setHours(23, 59, 59, 999);
+        params.set("awal", a.getTime());
+        params.set("akhir", b.getTime());
+    }
+
+    const kata = (cariDataPembelian || "").trim();
+    if(kata) params.set("kata", kata);
+
+    return params;
+}
+
 async function loadTabelDataPembelian(reload = false) {
-    await showLoading("Memuat Data Pembelian..");
+    if(reload) await showLoading("Memuat Data Pembelian..");
+
     try {
         if(reload){
-            dataPembelian = await fetchDataPembelian();
             cariDataPembelian = "";
             tanggalAwalPembelian = "";
             tanggalAkhirPembelian = "";
+            currentPagePembelian = 1;
+            cacheRincianPembelian.clear();
+
             getEl("cari-range-tanggal-data-pembelian").value = "";
+            getEl("txt-cari-data-pembelian").value = "";
+            getEl("txt-cari-data-pembelian").focus();
         }
 
-        const filtered = await getFilterDataPembelian();
-        const sorted = await getsortedDataPembelian(filtered);
-        const paginated = getPaginatedData(sorted, currentPagePembelian, rowsPerPagePembelian)
+        await renderHalamanPembelian();
 
-        renderTabelPembelian(paginated);
-        loadPagination(
-            "pagination",
-            filtered.length,
-            currentPagePembelian,
-            rowsPerPagePembelian,
-            changePagePembelian
-        );
-    } catch(error){
+    } catch (error) {
         console.error(error);
-        showToast(error, "error")
-        dataPembelian = [];
+        showToast(error.message, "error");
     } finally {
-        await hideLoading();
+        if (reload) await hideLoading();
     }
 }
 async function fetchDataPembelian() {
-    const response = await apiFetch(BASE_URL_PEMBELIAN);
+    const response = await apiFetch(
+        `${BASE_URL_PEMBELIAN}/data-tabel?${bangunQueryPembelian()}`);
 
     if(!response.ok){
         throw new Error("Gagal Memuat Data Pembelian!");
     }
 
-    return await response.json();
-}
-function getFilterDataPembelian() {
-    return dataPembelian.filter(pembelian => {
-
-        const keyword = cariDataPembelian;
-        const tanggal = formatTanggal(pembelian.tanggal).toLowerCase();
-
-        // =====================
-        // Filter tanggal
-        // =====================
-
-        const tanggalPembelian = new Date(pembelian.tanggal);
-        tanggalPembelian.setHours(0, 0, 0, 0);
-
-        let cocokTanggal = true;
-
-        if (tanggalAwalPembelian || tanggalAkhirPembelian) {
-
-            const awal = new Date(tanggalAwalPembelian || tanggalAkhirPembelian);
-            awal.setHours(0, 0, 0, 0);
-
-            const akhir = new Date(tanggalAkhirPembelian || tanggalAwalPembelian);
-            akhir.setHours(23, 59, 59, 999);
-
-            cocokTanggal =
-                tanggalPembelian >= awal &&
-                tanggalPembelian <= akhir;
-        }
-
-        const cocokKeyword =
-            pembelian.namaPengguna.toLowerCase().includes(keyword) ||
-            tanggal.includes(keyword) ||
-            pembelian.subtotal.toString().includes(keyword) ||
-            pembelian.rincian.some(rinci =>
-                rinci.namaBarang.toLowerCase().includes(keyword)
-            );
-        return cocokKeyword && cocokTanggal;
-    });
-}
-function getsortedDataPembelian(data) {
-    return [...data].sort((a, b) => {
-        let valueA = a[sortFieldDataPembelian];
-        let valueB = b[sortFieldDataPembelian];
-
-        if (sortFieldDataPembelian === "namaPengguna") {
-            valueA = a.namaPengguna ?? ""
-            valueB = b.namaPengguna ?? ""
-        }
-
-        if(typeof valueA === "string"){
-            const result =
-                valueA.localeCompare(valueB);
-
-            return sortDirectionPembelian === "asc"
-                ? result
-                : -result;
-        }
-
-        // number
-        const result = valueA - valueB;
-        return sortDirectionPembelian === "asc" ? result : -result;
-    })
+    return bacaResponsePembelian(await response.json());
 }
 function renderTabelPembelian(data) {
     const tbody = getEl("tbl-body-data-pembelian");
+    if (!tbody) return;
 
-    tbody.innerHTML = data.map(item => {
-        const isOpened = openedDetailPembelianId === item.id;
+    tbody.innerHTML = data.map(item =>
+        createTabelPembelian(item, openedDetailPembelianId === item.id)
+    ).join("");
 
-        return createTabelPembelian(item, isOpened);
-    }).join("");
+    if (openedDetailPembelianId && data.some(i => i.id === openedDetailPembelianId)) {
+        muatRincianPembelian(openedDetailPembelianId);
+    }
 }
 function createTabelPembelian(item, isOpened) {
     return `
         <tr 
             class="pembelian-row ${isOpened ? 'selected' : ''}"
-            onclick="event.stopPropagation(); toggleDetailPembelian('${item.id}')"
+            data-id="${escHtml(item.id)}"
+            onclick="event.stopPropagation(); toggleDetailPembelian('${escHtml(item.id)}')"
         >
             <td>${formatTanggal(item.tanggal)}</td>
-            <td>${item.namaPengguna}</td>
+            <td>${escHtml(item.namaPengguna)}</td>
             <td>${formatRupiah(item.subtotal)}</td>
             <td>
                 <div class="actions">
                     <button
-                        onclick="event.stopPropagation(); showPopupPembelian('${item.id}')">
+                        onclick="event.stopPropagation(); showPopupPembelian('${escHtml(item.id)}')">
                         <span class="material-symbols-sharp">edit</span>
                     </button>
 
-                    <button onclick="event.stopPropagation(); konfirmasiHapusDataPembelian('${item.id}')">
+                    <button onclick="event.stopPropagation(); konfirmasiHapusDataPembelian('${escHtml(item.id)}')">
                         <span class="material-symbols-sharp">delete</span>
                     </button>
                 </div>
@@ -294,35 +361,73 @@ function createTabelPembelian(item, isOpened) {
         </tr>
         
         <!-- DETAIL -->
-        <tr class="detail-table ${isOpened ? "show" : ""}">
-            <td colspan="6">
+        <tr class="detail-table ${isOpened ? "show" : ""}" data-id="${escHtml(item.id)}">
+            <td colspan="4">
                 <div class="detail-content">
-                    <table class="detail-horizontal-table">
-                        <thead>
-                            <tr>
-                                <th>Nama Barang</th>
-                                <th>Harga</th>
-                                <th>Jumlah</th>
-                                <th>Total</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                             ${
-                                item.rincian.map(rinci => `
+                    <div class="detail-inner">
+                        <div class="detail-scroll">
+                            <table class="detail-horizontal-table">
+                                <thead>
                                     <tr>
-                                        <td>${rinci.namaBarang}</td>
-                                        <td>${formatRupiah(rinci.harga)}</td>
-                                        <td>${rinci.jumlah}</td>
-                                        <td>${formatRupiah(rinci.total)}</td>
+                                        <th>Nama Barang</th>
+                                        <th>Harga</th>
+                                        <th>Jumlah</th>
+                                        <th>Total</th>
                                     </tr>
-                                `).join("")
-    }
-                        </tbody>
-                    </table>
+                                </thead>
+                                <tbody></tbody>
+                            </table>
+                        </div>
+                    </div>
                 </div>
             </td>
         </tr>
     `
+}
+function htmlRincianPembelian(data) {
+    if(!data.length) {
+        return `<tr><td colspan="5">Tidak ada rincian</td></tr>`
+    }
+    return data.map(r =>`
+    <tr>
+        <td>${escHtml(r.namaBarang)}</td>
+            <td>${formatRupiah(r.harga)}</td>
+            <td>${escHtml(r.jumlah)}</td>
+            <td>${formatRupiah(r.total)}</td>
+        </tr>
+    `).join("");
+}
+function tbodyRincianPembelian(id) {
+    return document.querySelector(`.detail-table[data-id="${CSS.escape(id)}"] tbody`);
+}
+async function muatRincianPembelian(id) {
+    if(cacheRincianPembelian.has(id)) {
+        const tb = tbodyRincianPembelian(id);
+        if (tb) tb.innerHTML = htmlRincianPembelian(cacheRincianPembelian.get(id));
+        return;
+    }
+
+    const awal = tbodyRincianPembelian(id);
+    if (awal) awal.innerHTML = `<tr><td colspan="5">Memuat...</td></tr>`;
+
+    try {
+        const response = await apiFetch(
+            `${BASE_URL_PEMBELIAN}/${encodeURIComponent(id)}/rincian`);
+        if (!response.ok) throw new Error("Gagal Memuat Rincian Pembelian!");
+
+        const data = await response.json();
+        cacheRincianPembelian.set(id, data);
+
+        // tabel bisa saja sudah dirender ulang selama menunggu, ambil elemennya lagi
+        const tb = tbodyRincianPembelian(id);
+        if (tb) tb.innerHTML = htmlRincianPembelian(data);
+    } catch (error) {
+        console.error(error);
+        const tb = tbodyRincianPembelian(id);
+        if (tb) tb.innerHTML = `<tr><td colspan="5">Gagal memuat rincian</td></tr>`;
+        showToast(error.message, "error");
+    }
+
 }
 async function sortTabelPembelian(field) {
     if(sortFieldDataPembelian === field) {
@@ -336,36 +441,80 @@ async function sortTabelPembelian(field) {
 }
 async function changePagePembelian(page){
     currentPagePembelian = page;
-    await loadTabelDataPembelian();
+    await renderHalamanPembelian();
 }
 async function toggleDetailPembelian(id) {
-    openedDetailPembelianId = openedDetailPembelianId === id ? null : id;
+    const row = document.querySelector(`.pembelian-row[data-id="${CSS.escape(id)}"]`);
+    const detail = document.querySelector(`.detail-table[data-id="${CSS.escape(id)}"]`);
 
-    await loadTabelDataPembelian();
+    if (!row || !detail) return;
+
+    const isOpened = openedDetailPembelianId === id;
+
+    // Tutup detail sebelumnya
+    if (openedDetailPembelianId !== null) {
+
+        const oldRow = document.querySelector(`.pembelian-row[data-id="${CSS.escape(openedDetailPembelianId)}"]`);
+        const oldDetail = document.querySelector(`.detail-table[data-id="${CSS.escape(openedDetailPembelianId)}"]`);
+
+
+        oldRow?.classList.remove("selected");
+        oldDetail?.classList.remove("show");
+    }
+
+    if (isOpened) {
+        openedDetailPembelianId = null;
+        return;
+    }
+
+    openedDetailPembelianId = id;
+
+    row.classList.add("selected");
+    detail.classList.add("show");
+    muatRincianPembelian(id);
 
     setTimeout(() => {
-        document.querySelector(".detail-table.show")?.scrollIntoView({
-            behavior:"smooth",
-            block:"nearest"
+        detail.scrollIntoView({
+            behavior: "smooth",
+            block: "nearest"
         });
     }, 50);
 }
 async function closeDetailPembelianOutside(event){
-    if(event.target.closest(".pembelian-row, .detail-table")) return;
-    if(openedDetailPembelianId === null) return;
 
-    openedDetailPembelianId = null;
-    await loadTabelDataPembelian();
-}
-async function destroyDataPembelian() {
+    if (event.target.closest(".pembelian-row, .detail-table")) {
+        return;
+    }
 
-    // Hapus event listener
-    document.removeEventListener(
-        "click",
-        closeDetailPembelianOutside
+    if (openedDetailPembelianId === null) {
+        return;
+    }
+
+    const row = document.querySelector(
+        `.pembelian-row[data-id="${openedDetailPembelianId}"]`
     );
 
-    // Reset state
+    const detail = document.querySelector(
+        `.detail-table[data-id="${openedDetailPembelianId}"]`
+    );
+
+    row?.classList.remove("selected");
+    detail?.classList.remove("show");
+
+    openedDetailPembelianId = null;
+    clearTimeout(timerCariPembelian);
+    reqIdPembelian++;                 // abaikan response yang masih berjalan
+    cacheRincianPembelian.clear();
+}
+async function destroyDataPembelian() {
+    document.removeEventListener("click", closeDetailPembelianOutside);
+
+    observerPembelian?.disconnect();
+    observerPembelian = null;
+
+    clearTimeout(timerCariPembelian);
+    reqIdPembelian++;
+    cacheRincianPembelian.clear();
     openedDetailPembelianId = null;
 
 }
