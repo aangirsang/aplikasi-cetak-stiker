@@ -8,3 +8,13 @@ data class DataPenggunaRequest (
     val pathGambar: String,
     val dataLevelId: String
 )
+
+data class GantiPasswordRequest (
+    val passwordLama: String,
+    val passwordBaru: String
+)
+
+data class UbahProfilRequest(
+    val namaPengguna: String,
+    val pathGambar: String = ""
+)

@@ -2,11 +2,14 @@ package com.girsang.stiker.controller
 
 
 import com.girsang.stiker.model.dto.request.DataPenggunaRequest
+import com.girsang.stiker.model.dto.request.GantiPasswordRequest
+import com.girsang.stiker.model.dto.request.UbahProfilRequest
 import com.girsang.stiker.model.dto.response.DataPenggunaResponse
 import com.girsang.stiker.service.master.DataPenggunaService
 import jakarta.servlet.http.HttpSession
 import jakarta.validation.Valid
 import org.springframework.http.ResponseEntity
+import org.springframework.security.core.Authentication
 import org.springframework.web.bind.annotation.*
 
 @RestController
@@ -96,6 +99,25 @@ class DataPenggunaController(private val service: DataPenggunaService) {
         } catch (e: RuntimeException) {
             ResponseEntity.status(400).body(mapOf("error" to e.message))
         }
+    }
+
+    @PostMapping("/auth/ganti-password")
+    fun gantiPassword(
+        authentication: Authentication,
+        @RequestBody request: GantiPasswordRequest
+    ): ResponseEntity<Unit> {
+        val username = authentication.name
+        service.gantiPassword(username, request.passwordLama, request.passwordBaru)
+        return ResponseEntity.ok().build()
+    }
+
+    @PutMapping("/auth/profil")
+    fun ubahProfil(
+        authentication: Authentication,
+        @RequestBody request: UbahProfilRequest
+    ): ResponseEntity<Unit> {
+        service.ubahProfil(authentication.name, request)
+        return ResponseEntity.ok().build()
     }
 
     @GetMapping("/ping")

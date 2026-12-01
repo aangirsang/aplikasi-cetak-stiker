@@ -430,8 +430,8 @@ function validateUlangiPassword(){
     const password = getEl("popup-data-pengguna-kata-sandi");
     const ulangiPassword = getEl("popup-data-pengguna-ulangi-kata-sandi");
 
-    const passwordValue = password.value.trim();
-    const ulangiPasswordValue = ulangiPassword.value.trim();
+    const passwordValue = password.value;
+    const ulangiPasswordValue = ulangiPassword.value;
 
     // reset class
     ulangiPassword.classList.remove("error","success");

@@ -89,6 +89,7 @@ async function doLogin(e) {
             loginError.innerText =
                 "Username atau password salah";
 
+            showToast("Username atau password salah", "error");
             return;
         }
 
@@ -101,6 +102,9 @@ async function doLogin(e) {
             loginError.innerText =
                 result?.message ||
                 "Username atau password salah";
+
+            showToast(result?.message ||
+                "Username atau password salah", "error");
 
             return;
         }

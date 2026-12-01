@@ -2,13 +2,16 @@ package com.girsang.stiker.service.master
 
 import com.girsang.stiker.model.mapper.MasterDataMapper
 import com.girsang.stiker.model.dto.request.DataPenggunaRequest
+import com.girsang.stiker.model.dto.request.UbahProfilRequest
 import com.girsang.stiker.model.dto.response.DataPenggunaResponse
 import com.girsang.stiker.model.entity.DataPengguna
 import com.girsang.stiker.repository.DataLevelRepository
 import com.girsang.stiker.repository.DataPenggunaRepository
 import com.girsang.stiker.service.EntityDeletionService
+import org.springframework.http.HttpStatus
 import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.stereotype.Service
+import org.springframework.web.server.ResponseStatusException
 
 
 @Service
@@ -132,5 +135,34 @@ class DataPenggunaService(
         }
 
         return pengguna
+    }
+
+    fun gantiPassword(username: String, passwordLama: String, passwordBaru: String) {
+        val pengguna = repoPengguna.findByNamaPengguna(username)
+            ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
+
+        if (!passwordEncoder.matches(passwordLama, pengguna.kataSandi)) {
+            throw IllegalArgumentException("Password lama salah")
+        }
+
+        pengguna.kataSandi = passwordEncoder.encode(passwordBaru)
+        repoPengguna.save(pengguna)
+    }
+
+    fun ubahProfil(username: String, request: UbahProfilRequest) {
+        val pengguna = repoPengguna.findByNamaPengguna(username)
+            ?: throw NoSuchElementException("Pengguna tidak ditemukan")
+
+        val baru = request.namaPengguna.trim()
+        require(baru.isNotEmpty()) { "Nama pengguna tidak boleh kosong" }
+
+        if (baru != pengguna.namaPengguna &&
+            repoPengguna.existsByNamaPengguna(baru)) {
+            throw IllegalArgumentException("Nama pengguna sudah dipakai")
+        }
+
+        pengguna.namaPengguna = baru
+        pengguna.pathGambar = request.pathGambar
+        repoPengguna.save(pengguna)
     }
 }

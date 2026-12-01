@@ -1,4 +1,3 @@
-let selectPengguna = null;
 let selectedWebpFile = null;
 let pathGambarLama = null;
 
@@ -24,6 +23,7 @@ async function initPopupPengguna() {
     await initPopupLoading();
     await initPopupLihatGambar();
     await initPopupLoading();
+    await initPopupGantiPassword();
 
     getEl("tutup-popup-pengguna")
         .addEventListener("click", () => tutupPopupPengguna());
@@ -31,6 +31,11 @@ async function initPopupPengguna() {
     getEl("edit-popup-pengguna")
         .addEventListener("click", () => simpanPopupPengguna());
 
+    getEl("ganti-popup-pengguna").addEventListener("click", async () => {
+        if (!penggunaAktif) return;
+
+        await showPopupGantiPassword();
+    });
     //GAMBAR
     getEl("popup-pengguna-file-input")
         .addEventListener("change", (event) => handlePreviewGambarPengguna(event));
@@ -38,8 +43,6 @@ async function initPopupPengguna() {
     initDragDrop();
 
 }
-
-
 async function showPopupPengguna(id) {
     getEl("popup-pengguna")
         .classList.add("show");
@@ -51,19 +54,16 @@ function tutupPopupPengguna() {
         .classList.remove("show");
 }
 async function isiPopupPengguna(id) {
-    const response = await apiFetch(`${BASE_URL_PENGGUNA}/${id}`);
-    if (!response.ok) {
+    if (!penggunaAktif) {
         showToast("Gagal mengambil data penggua!!", "error")
         throw new Error("Gagal mengambil data pengguna");
     }
 
-    selectPengguna = await response.json();
+    getEl("popup-pengguna-nama-lengkap").value = penggunaAktif.namaLengkap;
+    getEl("popup-pengguna-nama-pengguna").value = penggunaAktif.namaPengguna;
+    getEl("popup-pengguna-level").value = penggunaAktif.level;
 
-    getEl("popup-pengguna-nama-lengkap").value = selectPengguna.namaLengkap;
-    getEl("popup-pengguna-nama-pengguna").value = selectPengguna.namaPengguna;
-    getEl("popup-pengguna-level").value = selectPengguna.dataLevel.level;
-
-    pathGambarLama = selectPengguna.pathGambar ?? "";
+    pathGambarLama = penggunaAktif.pathGambar ?? "";
 
     // set image
     const previewImage =
@@ -81,19 +81,18 @@ async function isiPopupPengguna(id) {
     };
 
     previewImage.src =
-        selectPengguna.pathGambar
-            ? `${BASE_URL}${selectPengguna.pathGambar}`
+        penggunaAktif.pathGambar
+            ? `${BASE_URL}${penggunaAktif.pathGambar}`
             : noImagePerson;
 }
 function bersihPopupPengguna(){
     selectedWebpFile = null;
-    getEl("popup-pengguna-nama-lengkap").value = selectPengguna.namaLengkap;
-    getEl("popup-pengguna-nama-pengguna").value = selectPengguna.namaPengguna;
-    getEl("popup-pengguna-level").value = selectPengguna.dataLevel.level;
+    getEl("popup-pengguna-nama-lengkap").value = penggunaAktif.namaLengkap;
+    getEl("popup-pengguna-nama-pengguna").value = penggunaAktif.namaPengguna;
+    getEl("popup-pengguna-level").value = penggunaAktif.level;
 
     setDefaultGambarPengguna();
 }
-
 
 //GAMBAR
 function setDefaultGambarPengguna(){
@@ -258,7 +257,7 @@ async function simpanPopupPengguna() {
     }
 
     // simpan SEBELUM request, karena updateProfile akan menimpa penggunaAktif
-    const user = selectPengguna;
+    const user = penggunaAktif;
     const yangEditAdalahYangLogin = user.id === penggunaAktif?.id;
     const usernameLogin = penggunaAktif?.namaPengguna;
     const usernameBerubah = yangEditAdalahYangLogin && namaPengguna !== usernameLogin;
@@ -270,17 +269,10 @@ async function simpanPopupPengguna() {
             pathGambar = await uploadGambarPopupPengguna();
         }
 
-        const response = await apiFetch(`${BASE_URL_PENGGUNA}/${user.id}`, {
+        const response = await apiFetch(`${BASE_URL_PENGGUNA}/auth/profil`, {
             method: "PUT",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-                namaLengkap: user.namaLengkap,
-                namaPengguna: namaPengguna,
-                kataSandi: "",
-                status: user.status,
-                pathGambar: pathGambar,
-                dataLevelId: user.dataLevel.id
-            })
+            body: JSON.stringify({ namaPengguna, pathGambar })
         });
 
         if (await gagalSimpan(response)) return;
@@ -297,7 +289,6 @@ async function simpanPopupPengguna() {
         // username sama: tidak perlu login ulang
         user.namaPengguna = namaPengguna;
         user.pathGambar = pathGambar;
-        user.level = user.dataLevel.level;
         if (yangEditAdalahYangLogin) updateProfile(user);
 
         showToast("Data pengguna berhasil disimpan", "success");

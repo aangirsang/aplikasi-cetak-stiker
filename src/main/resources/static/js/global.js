@@ -661,12 +661,13 @@ async function gagalSimpan(response) {
     if (response.ok) return false;
 
     let message = "Gagal simpan data";
+    const raw = await response.text();
 
     try {
-        const errorData = await response.json();
+        const errorData = JSON.parse(raw);
         message = errorData.message || errorData.error || message;
     } catch {
-        message = await response.text();
+        if (raw) message = raw;
     }
 
     showToast(message, "error");
