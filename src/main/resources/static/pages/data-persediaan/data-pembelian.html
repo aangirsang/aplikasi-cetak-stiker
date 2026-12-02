@@ -20,6 +20,7 @@
                     placeholder="Pilih rentang tanggal">
 
         </div>
+
         <div class="search-bar-buttons">
             <button class="add-btn" id="btn-refresh-data-pembelian">
                 <span class="material-symbols-sharp">autorenew</span>
@@ -33,21 +34,72 @@
         </div>
     </div>
 
+
+
     <!-- TABLE -->
     <div class="table-page-container">
-        <div class="tabel-page-card">
-            <table class="tbl-data">
-                <thead>
-                <tr>
-                    <th onclick="sortTabelPembelian('tanggal')">Tanggal</th>
-                    <th onclick="sortTabelPembelian('namaPengguna')">Nama Pengguna</th>
-                    <th onclick="sortTabelPembelian('subtotal')">Sub Total</th>
-                </tr>
-                </thead>
-                <tbody id="tbl-body-data-pembelian"></tbody>
-            </table>
+
+        <!-- DATA PEMBELIAN -->
+        <div class="view-container" id="view-data-pembelian">
+            <div class="tabel-page-card">
+                <table class="tbl-data">
+                    <thead>
+                    <tr>
+                        <th>Tanggal</th>
+                        <th>Nama Pengguna</th>
+                        <th>Sub Total</th>
+                    </tr>
+                    </thead>
+                    <tbody id="tbl-body-data-pembelian"></tbody>
+                </table>
+            </div>
         </div>
+
+        <!-- PEMBELIAN RINCI (placeholder) -->
+        <div class="view-container" id="view-pembelian-rinci" hidden>
+            <div class="tabel-page-card">
+                <table class="tbl-data">
+                    <thead>
+                    <tr>
+                        <th>Tanggal</th>
+                        <th>Nama Barang</th>
+                        <th>Harga</th>
+                        <th>Jumlah</th>
+                        <th>Total</th>
+                    </tr>
+                    </thead>
+                    <tbody id="tbl-body-view-pembelian-rinci"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- REKAP (placeholder) -->
+        <div class="view-container" id="view-rekap" hidden>
+            <div class="tabel-page-card">
+                <table class="tbl-data">
+                    <thead>
+                    <tr>
+                        <th>Nama Barang</th>
+                        <th>Jumlah</th>
+                    </tr>
+                    </thead>
+                    <tbody id="tbl-body-view-rekap"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- BAR BAWAH: tetap tampil di semua tampilan -->
         <div id="pagination-bar" class="pagination-bar">
+            <div class="view-table">
+                <div class="custom-select" id="custom-select-data-pembelian">
+                    <label class="select-label">Tampilan</label>
+                    <div class="select-box">
+                        <span id="selected-text-data-pembelian" class="empty"></span>
+                        <span class="arrow">▼</span>
+                    </div>
+                    <div class="options" id="options-data-pembelian"></div>
+                </div>
+            </div>
             <div id="pagination" class="pagination"></div>
             <div id="pembelian-count" class="pagination-info pagination-right">Total cetak: 0</div>
         </div>
@@ -62,8 +114,8 @@
                         <h2 id="popup-data-pembelian-title">Data Orderan</h2>
                     </div>
                     <div class="form-data-pembelian-atas-kanan">
-                        <label id="data-pemebelian-tanggal">Tanggal Orderan</label>
-                        <label id="data-pemebelian-subtota">Subtotal</label>
+                        <label id="data-pembelian-tanggal">Tanggal Pembelian</label>
+                        <label id="data-pembelian-subtotal">Subtotal</label>
                     </div>
                 </div>
                 <div class="tambah-barang">
@@ -74,10 +126,10 @@
                         <table class="tbl-data">
                             <thead>
                             <tr>
-                                <th onclick="sortTablePembelianRinci('namaBarang')">Nama Barang</th>
-                                <th onclick="sortTablePembelianRinci('harga')">Harga</th>
-                                <th onclick="sortTablePembelianRinci('jumlah')">Jumlah</th>
-                                <th onclick="sortTablePembelianRinci('total')">Total</th>
+                                <th>Nama Barang</th>
+                                <th>Harga</th>
+                                <th>Jumlah</th>
+                                <th>Total</th>
                             </tr>
                             </thead>
                             <tbody id="tbl-body-data-pembelian-rinci"></tbody>
@@ -88,26 +140,6 @@
                 <div class="popup-actions">
                     <button type="button" id="btn-popup-data-pembelian-simpan">Simpan</button>
                     <button type="button" id="btn-popup-data-pembelian-batal">Batal</button>
-                </div>
-            </form>
-        </div>
-    </div>
-
-    <!--POPUP DOWNLOAD PEMBELIAN-->
-    <div class="popup" id="popup-download-data-pembelian">
-        <div class="content-popup-download-data-pembelian">
-            <form id="form-popup-download-data-pembelian">
-                <h2 id="popup-download-data-pembelian-title">Download Data Pembelian</h2>
-                <div class="date-range-box">
-                    <span class="material-symbols-sharp">calendar_month</span>
-                    <input
-                            type="text"
-                            id="cari-range-tanggal-download-data-pembelian"
-                            placeholder="Pilih rentang tanggal">
-                </div>
-                <div class="popup-actions">
-                    <button type="button" id="btn-popup-download-data-pembelian-download">Download</button>
-                    <button type="button" id="btn-popup-download-data-pembelian-batal">Batal</button>
                 </div>
             </form>
         </div>

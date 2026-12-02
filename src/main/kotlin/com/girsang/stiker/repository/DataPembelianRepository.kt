@@ -1,5 +1,6 @@
 package com.girsang.stiker.repository
 
+import com.girsang.stiker.model.dto.response.NewTabelPembelianRinciResponse
 import com.girsang.stiker.model.dto.response.TabelPembelianResponse
 import com.girsang.stiker.model.entity.DataPembelian
 import org.springframework.data.domain.Page
@@ -36,4 +37,5 @@ interface DataPembelianRepository: JpaRepository<DataPembelian, String> {
         kata: String?,
         pageable: Pageable
     ): Page<TabelPembelianResponse>
+
 }

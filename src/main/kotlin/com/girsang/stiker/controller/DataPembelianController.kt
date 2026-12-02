@@ -1,10 +1,12 @@
 package com.girsang.stiker.controller
 
 import com.girsang.stiker.model.dto.request.PembelianRequest
+import com.girsang.stiker.model.dto.response.NewTabelPembelianRinciPageResponse
 import com.girsang.stiker.model.dto.response.PembelianResponse
 import com.girsang.stiker.model.dto.response.PembelianRinciResponse
 import com.girsang.stiker.model.dto.response.TabelPembelianPageResponse
 import com.girsang.stiker.model.dto.response.TabelPembelianRinciResponse
+import com.girsang.stiker.model.dto.response.TabelRekapPembelianRinciPageResponse
 import com.girsang.stiker.service.persediaan.DataPembelianService
 import org.springframework.format.annotation.DateTimeFormat
 import org.springframework.http.HttpStatus
@@ -87,6 +89,28 @@ class DataPembelianController (
         @RequestParam(defaultValue = "20") size: Int
     ): TabelPembelianPageResponse {
         return pembelianService.tabelDataPembelian(awal, akhir, kata, page, size)
+    }
+
+    @GetMapping("/data-tabel-rinci")
+    fun tabelDataPembelianRinci(
+        @RequestParam(required = false) awal: Long?,
+        @RequestParam(required = false) akhir: Long?,
+        @RequestParam(required = false) kata: String?,
+        @RequestParam(defaultValue = "0") page: Int,
+        @RequestParam(defaultValue = "20") size: Int
+    ): NewTabelPembelianRinciPageResponse {
+        return pembelianService.newTabelPembelianRinci(awal, akhir, kata, page, size)
+    }
+
+    @GetMapping("/data-tabel-rekap")
+    fun tabelDataPembelianRekap(
+        @RequestParam(required = false) awal: Long?,
+        @RequestParam(required = false) akhir: Long?,
+        @RequestParam(required = false) kata: String?,
+        @RequestParam(defaultValue = "0") page: Int,
+        @RequestParam(defaultValue = "20") size: Int
+    ): TabelRekapPembelianRinciPageResponse {
+        return pembelianService.tabelRekapPembelianRinci(awal, akhir, kata, page, size)
     }
 
     @GetMapping("/{id}/rincian")

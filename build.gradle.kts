@@ -89,6 +89,10 @@ allOpen {
 	annotation("jakarta.persistence.Embeddable")
 }
 
+springBoot {
+	mainClass.set("com.girsang.stiker.AplikasiCetakStikerApplicationKt")
+}
+
 tasks.withType<Test> {
 	useJUnitPlatform()
 }

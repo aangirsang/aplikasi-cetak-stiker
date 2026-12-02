@@ -57,52 +57,34 @@ function getPaginatedData(data, page, rows){
     return data.slice(start, start + rows);
 }
 
-function loadPagination(
-    id,
-    totalData,
-    currentPage,
-    rowsPerPage,
-    callback
-) {
+function loadPagination(id, totalData, currentPage, rowsPerPage, callback) {
     const pagination = getEl(id);
+    if (!pagination) return;
+
+    pagination._onChange = callback;   // selalu callback terbaru
+
+    if (!pagination._terpasang) {
+        pagination._terpasang = true;
+        pagination.addEventListener("click", e => {
+            const btn = e.target.closest("button[data-page]");
+            if (!btn || btn.disabled) return;
+            pagination._onChange?.(Number(btn.dataset.page));
+        });
+    }
 
     pagination.innerHTML = "";
 
-    const totalPages =
-        Math.max(
-            1,
-            Math.ceil(totalData / rowsPerPage)
-        );
-
+    const totalPages = Math.max(1, Math.ceil(totalData / rowsPerPage));
     const maxVisible = 3;
 
-    // ==========================================
-    // CREATE BUTTON
-    // ==========================================
-
-    function createButton(
-        text,
-        page,
-        disabled = false,
-        active = false
-    ) {
-        const button =
-            document.createElement("button");
-
+    function createButton(text, page, disabled = false, active = false) {
+        const button = document.createElement("button");
         button.type = "button";
         button.textContent = text;
-
-        if (active) {
-            button.classList.add("active");
-        }
-
+        button.dataset.page = page;          // <- penting
         button.disabled = disabled;
-
-        button.addEventListener("click", () => {
-            callback(page);
-        });
-
-        return button;
+        if (active) button.classList.add("active");
+        return button;                       // tanpa addEventListener
     }
 
     // ==========================================
@@ -761,4 +743,112 @@ function tampilkanLogin(pesan = "") {
 function handleSessionExpired() {
     if (isLoginOverlayShown) return; // cegah trigger berkali-kali
     tampilkanLogin("Sesi Anda telah berakhir, silakan login kembali");
+}
+
+//CUSTOM SELECT
+function initCustomSelect(suffix, items, onChange, defaultIndex = null) {
+    const selectEl   = document.getElementById(`custom-select-${suffix}`);
+    const selectBox  = selectEl.querySelector('.select-box');
+    const selectedTx = document.getElementById(`selected-text-${suffix}`);
+    const optionsEl  = document.getElementById(`options-${suffix}`);
+
+    let currentValue = null;
+
+    function choose(item, optionDiv, silent = false) {
+        currentValue = item.value;
+        selectedTx.textContent = item.label;
+        selectedTx.classList.remove('empty');
+        selectEl.classList.add('filled');
+
+        optionsEl.querySelectorAll('.option').forEach(o => o.classList.remove('selected'));
+        optionDiv.classList.add('selected');
+
+        selectEl.classList.remove('active');
+        if (!silent && onChange) onChange(item.value);
+    }
+
+    function reset(silent = true) {
+        currentValue = null;
+        selectedTx.textContent = '';
+        selectedTx.classList.add('empty');
+        selectEl.classList.remove('filled', 'active');
+        optionsEl.querySelectorAll('.option').forEach(o => o.classList.remove('selected'));
+        if (!silent && onChange) onChange(null);
+    }
+
+    function setValue(value, silent = true) {
+        const index = items.findIndex(i => i.value === value);
+        if (index === -1) return reset(silent);
+        const opts = optionsEl.querySelectorAll('.option');
+        choose(items[index], opts[index], silent);
+    }
+
+    function updatePosition() {
+        // reset dulu agar pengukuran akurat
+        selectEl.classList.remove('dropup');
+
+        const rect = selectEl.getBoundingClientRect();
+        const gap = 8;
+
+        // tinggi daftar opsi: dibatasi max-height (12rem) di CSS
+        const optionsHeight = Math.min(
+            optionsEl.scrollHeight,
+            parseFloat(getComputedStyle(optionsEl).maxHeight) || optionsEl.scrollHeight
+        );
+
+        const spaceBelow = window.innerHeight - rect.bottom - gap;
+        const spaceAbove = rect.top - gap;
+
+        if (spaceBelow < optionsHeight && spaceAbove > spaceBelow) {
+            selectEl.classList.add('dropup');
+        }
+    }
+
+    // isi opsi
+    items.forEach(item => {
+        const div = document.createElement('div');
+        div.className = 'option';
+        div.dataset.value = item.value;
+        div.textContent = item.label;
+        div.addEventListener('click', e => {
+            e.stopPropagation();
+            choose(item, div);
+        });
+        optionsEl.appendChild(div);
+    });
+
+    // buka/tutup
+    selectBox.addEventListener('click', e => {
+        e.stopPropagation();
+        document.querySelectorAll('.custom-select.active').forEach(el => {
+            if (el !== selectEl) el.classList.remove('active');
+        });
+
+        const willOpen = !selectEl.classList.contains('active');
+        if (willOpen) {
+            // .options harus display: block agar scrollHeight terbaca
+            selectEl.classList.add('active');
+            updatePosition();
+        } else {
+            selectEl.classList.remove('active');
+        }
+    });
+
+    document.addEventListener('click', () => selectEl.classList.remove('active'));
+
+    window.addEventListener('resize', () => {
+        if (selectEl.classList.contains('active')) updatePosition();
+    });
+
+    // pilihan default (opsional)
+    if (defaultIndex !== null) {
+        const opts = optionsEl.querySelectorAll('.option');
+        choose(items[defaultIndex], opts[defaultIndex], true);
+    }
+
+    return {
+        reset,
+        setValue,
+        getValue: () => currentValue
+    };
 }

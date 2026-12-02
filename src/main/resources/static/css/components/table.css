@@ -81,6 +81,21 @@ thead th {
     background: var(--color-white); /* wajib, biar teks di bawahnya tidak "tembus" pas discroll */
 }
 
+.view-container {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.view-container[hidden] {
+    display: none !important;
+}
+
+.view-container > .tabel-page-card {
+    flex: 1;
+}
+
 /*
 .selected-row{
     background:#e3f2fd;

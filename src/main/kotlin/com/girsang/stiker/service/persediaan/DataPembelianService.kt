@@ -4,6 +4,8 @@ import com.girsang.stiker.config.JenisRiwayatStok
 import com.girsang.stiker.model.mapper.PembelianMapper
 import com.girsang.stiker.model.dto.request.PembelianRequest
 import com.girsang.stiker.model.dto.request.PembelianRinciRequest
+import com.girsang.stiker.model.dto.response.NewTabelPembelianRinciPageResponse
+import com.girsang.stiker.model.dto.response.NewTabelPembelianRinciResponse
 import com.girsang.stiker.model.dto.response.OrderanTabelPageResponse
 import com.girsang.stiker.model.dto.response.PageInfo
 import com.girsang.stiker.model.dto.response.PembelianResponse
@@ -11,6 +13,7 @@ import com.girsang.stiker.model.dto.response.PembelianRinciResponse
 import com.girsang.stiker.model.dto.response.TabelPembelianPageResponse
 import com.girsang.stiker.model.dto.response.TabelPembelianResponse
 import com.girsang.stiker.model.dto.response.TabelPembelianRinciResponse
+import com.girsang.stiker.model.dto.response.TabelRekapPembelianRinciPageResponse
 import com.girsang.stiker.model.entity.DataPembelian
 import com.girsang.stiker.model.entity.DataPembelianRinci
 import com.girsang.stiker.repository.DataBarangRepository
@@ -223,6 +226,44 @@ class DataPembelianService(
         return TabelPembelianPageResponse(
             content = hasil.content,
             page = PageInfo(hasil.size, hasil.number, hasil.totalElements, hasil.totalPages),
+        )
+    }
+
+    @Transactional(readOnly = true)
+    fun newTabelPembelianRinci(
+        awal: Long?,
+        akhir: Long?,
+        kata: String?,
+        page: Int,
+        size: Int
+    ): NewTabelPembelianRinciPageResponse {
+        val pageable = PageRequest.of(page.coerceAtLeast(0), size.coerceIn(1, 100))
+        val kataBersih = kata?.trim()?.ifBlank { null }
+
+        val hasil = repoPembelianRinci.findNewTabelPembelianRinci(awal, akhir, kataBersih, pageable)
+
+        return NewTabelPembelianRinciPageResponse(
+            content = hasil.content,
+            page = PageInfo(hasil.size, hasil.number, hasil.totalElements, hasil.totalPages)
+        )
+    }
+
+    @Transactional(readOnly = true)
+    fun tabelRekapPembelianRinci(
+        awal: Long?,
+        akhir: Long?,
+        kata: String?,
+        page: Int,
+        size: Int
+    ): TabelRekapPembelianRinciPageResponse {
+        val pageable = PageRequest.of(page.coerceAtLeast(0), size.coerceIn(1, 100))
+        val kataBersih = kata?.trim()?.ifBlank { null }
+
+        val hasil = repoPembelianRinci.findRekapPembelianRinci(awal, akhir, kataBersih, pageable)
+
+        return TabelRekapPembelianRinciPageResponse(
+            content = hasil.content,
+            page = PageInfo(hasil.size, hasil.number, hasil.totalElements, hasil.totalPages)
         )
     }
 

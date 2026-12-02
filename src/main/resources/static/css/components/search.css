@@ -126,6 +126,16 @@
     margin-bottom: 20px;
 }
 
+.view-table {
+    display: flex;
+    margin-bottom: 20px;
+}
+
+.view-table .custom-select {
+    width: 220px;      /* atau min-width + width: auto */
+    flex: 0 0 auto;
+}
+
 .search-bar-non-date {
     display: grid;
     grid-template-columns: 300px auto;
