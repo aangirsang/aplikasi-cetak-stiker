@@ -5,6 +5,7 @@ import com.girsang.stiker.model.dto.request.DataPenggunaRequest
 import com.girsang.stiker.model.dto.request.GantiPasswordRequest
 import com.girsang.stiker.model.dto.request.UbahProfilRequest
 import com.girsang.stiker.model.dto.response.DataPenggunaResponse
+import com.girsang.stiker.model.dto.response.TabelPenggunaPageResponse
 import com.girsang.stiker.service.master.DataPenggunaService
 import jakarta.servlet.http.HttpSession
 import jakarta.validation.Valid
@@ -19,6 +20,16 @@ class DataPenggunaController(private val service: DataPenggunaService) {
     @GetMapping
     fun semuaPengguna(): ResponseEntity<List<DataPenggunaResponse>>{
     return ResponseEntity.ok(service.semuaPengguna())
+    }
+
+    @GetMapping("/data-tabel")
+    fun tabelDataPengguna(
+        @RequestParam(required = false) kata: String?,
+        @RequestParam(required = false) sort: String?,
+        @RequestParam(defaultValue = "0") page: Int,
+        @RequestParam(defaultValue = "20") size: Int
+    ): TabelPenggunaPageResponse {
+        return service.tabelDataPengguna(kata, sort, page, size)
     }
 
     @GetMapping("/{id}")

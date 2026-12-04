@@ -67,8 +67,5 @@
     transition: all 300ms ease;
 }
 
-.popup-pengguna-kiri .preview-img,
-.popup-pengguna-kiri .preview-container {
-    height: 12rem;
-    cursor: pointer;
-}
+.popup-pengguna-kiri .desain-item   { height: 12.7rem; }
+.popup-pengguna-kiri .gambar-picker { height: 100%; }

@@ -34,24 +34,23 @@ interface DataPembelianRinciRepository: JpaRepository<DataPembelianRinci, String
 
 
     @Query("""
-        SELECT new com.girsang.stiker.model.dto.response.NewTabelPembelianRinciResponse(
-            r.id, r.dataPembelian.tanggal, r.dataBarang.namaBarang, r.harga, r.jumlah, r.total
-        )
-        FROM DataPembelianRinci r
-        WHERE (:awal IS NULL OR r.dataPembelian.tanggal >= :awal)
-          AND (:akhir IS NULL OR r.dataPembelian.tanggal <= :akhir)
-          AND (:kata IS NULL 
-                 OR LOWER(r.dataBarang.namaBarang) LIKE LOWER(CONCAT('%', :kata, '%')))
-            ORDER BY r.dataPembelian.tanggal DESC, r.id DESC
-        """,
+    SELECT new com.girsang.stiker.model.dto.response.NewTabelPembelianRinciResponse(
+        r.id, r.dataPembelian.tanggal, r.dataBarang.namaBarang, r.harga, r.jumlah, r.total
+    )
+    FROM DataPembelianRinci r
+    WHERE (:awal IS NULL OR r.dataPembelian.tanggal >= :awal)
+      AND (:akhir IS NULL OR r.dataPembelian.tanggal <= :akhir)
+      AND (:kata IS NULL 
+             OR LOWER(r.dataBarang.namaBarang) LIKE LOWER(CONCAT('%', :kata, '%')))
+    """,
         countQuery = """
-            SELECT COUNT(r)
-            FROM DataPembelianRinci r
-             WHERE (:awal IS NULL OR r.dataPembelian.tanggal >= :awal)
-               AND (:akhir IS NULL OR r.dataPembelian.tanggal <= :akhir)
-               AND (:kata IS NULL 
-                     OR LOWER(r.dataBarang.namaBarang) LIKE LOWER(CONCAT('%', :kata, '%')))
-        """)
+        SELECT COUNT(r)
+        FROM DataPembelianRinci r
+         WHERE (:awal IS NULL OR r.dataPembelian.tanggal >= :awal)
+           AND (:akhir IS NULL OR r.dataPembelian.tanggal <= :akhir)
+           AND (:kata IS NULL 
+                 OR LOWER(r.dataBarang.namaBarang) LIKE LOWER(CONCAT('%', :kata, '%')))
+    """)
     fun findNewTabelPembelianRinci(
         awal: Long?,
         akhir: Long?,
@@ -71,7 +70,6 @@ interface DataPembelianRinciRepository: JpaRepository<DataPembelianRinci, String
           AND (:kata IS NULL
                OR LOWER(b.namaBarang) LIKE LOWER(CONCAT('%', :kata, '%')))
         GROUP BY b.id, b.namaBarang
-        ORDER BY b.namaBarang ASC
         """,
         countQuery = """
             SELECT COUNT(DISTINCT b.id)

@@ -138,14 +138,20 @@ async function loadPage(page) {
 // ==============================
 async function destroyCurrentPage() {
 
+    if (typeof destroyDataPengguna === "function")
+        destroyDataPengguna();
+
+    if (typeof destroyDataPembelian === "function")
+        destroyDataPembelian();
+
+    if (typeof destroyDataPenyesuaian === "function")
+        destroyDataPenyesuaian();
+
     if (typeof destroyDataStiker === "function")
         await destroyDataStiker();
 
     if (typeof destroyDataUmkm === "function")
         await destroyDataUmkm();
-
-    if (typeof destroyDataPembelian === "function")
-        await destroyDataPembelian();
 
     if (typeof destroyDataOrderan === "function")
         await destroyDataOrderan();

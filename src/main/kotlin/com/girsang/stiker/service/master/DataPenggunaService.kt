@@ -4,10 +4,16 @@ import com.girsang.stiker.model.mapper.MasterDataMapper
 import com.girsang.stiker.model.dto.request.DataPenggunaRequest
 import com.girsang.stiker.model.dto.request.UbahProfilRequest
 import com.girsang.stiker.model.dto.response.DataPenggunaResponse
+import com.girsang.stiker.model.dto.response.PageInfo
+import com.girsang.stiker.model.dto.response.TabelPenggunaPageResponse
+import com.girsang.stiker.model.dto.response.TabelPenggunaResponse
+import com.girsang.stiker.model.dto.response.TabelRekapPembelianRinciPageResponse
 import com.girsang.stiker.model.entity.DataPengguna
 import com.girsang.stiker.repository.DataLevelRepository
 import com.girsang.stiker.repository.DataPenggunaRepository
 import com.girsang.stiker.service.EntityDeletionService
+import org.springframework.data.domain.PageRequest
+import org.springframework.data.domain.Sort
 import org.springframework.http.HttpStatus
 import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.stereotype.Service
@@ -25,10 +31,30 @@ class DataPenggunaService(
 
     fun semuaPengguna(): List<DataPenggunaResponse> =
         repoPengguna.findAll().map { mapper.toResponse(it) }
-
     fun cariID(id: String): DataPenggunaResponse {
         val pengguna = repoPengguna.findById(id).orElseThrow {IllegalArgumentException("Pengguna tidak ditemukan")}
         return mapper.toResponse(pengguna)
+    }
+
+    fun tabelDataPengguna(
+        kata: String?,
+        sortParam: String?,
+        page: Int,
+        size: Int
+    ): TabelPenggunaPageResponse {
+        val sort = buatSort(
+            sortParam, SORT_PENGGUNA,
+            Sort.by(Sort.Direction.ASC, "namaLengkap").and(Sort.by(Sort.Direction.DESC, "id"))
+        )
+        val pageable = PageRequest.of(page.coerceAtLeast(0), size.coerceIn(1, 100), sort)
+        val kataBersih = kata?.trim()?.ifBlank { null }
+
+        val hasil = repoPengguna.findTabelPengguna(kataBersih, pageable)
+
+        return TabelPenggunaPageResponse(
+            content = hasil.content,
+            page = PageInfo(hasil.size, hasil.number, hasil.totalElements, hasil.totalPages)
+        )
     }
 
     fun simpan(request: DataPenggunaRequest): DataPenggunaResponse {
@@ -136,7 +162,6 @@ class DataPenggunaService(
 
         return pengguna
     }
-
     fun gantiPassword(username: String, passwordLama: String, passwordBaru: String) {
         val pengguna = repoPengguna.findByNamaPengguna(username)
             ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
@@ -148,7 +173,6 @@ class DataPenggunaService(
         pengguna.kataSandi = passwordEncoder.encode(passwordBaru)
         repoPengguna.save(pengguna)
     }
-
     fun ubahProfil(username: String, request: UbahProfilRequest) {
         val pengguna = repoPengguna.findByNamaPengguna(username)
             ?: throw NoSuchElementException("Pengguna tidak ditemukan")
@@ -165,4 +189,18 @@ class DataPenggunaService(
         pengguna.pathGambar = request.pathGambar
         repoPengguna.save(pengguna)
     }
+
+    fun buatSort(param: String?, peta: Map<String, String>, default: Sort): Sort {
+        val bagian = (param ?: "").split(",")
+        val path = peta[bagian.getOrNull(0)] ?: return default
+        val arah = if (bagian.getOrNull(1).equals("desc", ignoreCase = true))
+            Sort.Direction.DESC else Sort.Direction.ASC
+        return Sort.by(arah, path).and(Sort.by(Sort.Direction.DESC, "id"))
+    }
+    private val SORT_PENGGUNA = mapOf(
+        "namaLengkap"  to "namaLengkap",
+        "namaPengguna" to "namaPengguna",
+        "level"        to "dataLevel.level",
+        "status"       to "status"
+    )
 }

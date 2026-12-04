@@ -1,6 +1,5 @@
 package com.girsang.stiker.repository
 
-import com.girsang.stiker.model.dto.response.NewTabelPembelianRinciResponse
 import com.girsang.stiker.model.dto.response.TabelPembelianResponse
 import com.girsang.stiker.model.entity.DataPembelian
 import org.springframework.data.domain.Page
@@ -20,7 +19,6 @@ interface DataPembelianRepository: JpaRepository<DataPembelian, String> {
               AND (:akhir IS NULL OR p.tanggal <= :akhir)
               AND (:kata IS NULL 
                     OR LOWER(p.dataPengguna.namaPengguna) LIKE LOWER(CONCAT('%', :kata, '%')))
-            ORDER BY p.tanggal DESC, p.id DESC
         """,
         countQuery = """
             SELECT COUNT(p)

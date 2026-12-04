@@ -14,3 +14,18 @@ data class PenyesuaianStokResponse(
     var pathGambar: String,
     var alasan: String
 )
+
+data class TabelPenyesuaianStokResponse(
+    val id: String,
+    var tanggal: Long,
+    var namaPengguna: String,
+    var namaBarang: String,
+    var stokSistem: Long,
+    var stokFisik: Long,
+    var selisih: Long,
+)
+
+data class TabelPenyesuaianPageResponse(
+    val content: List<TabelPenyesuaianStokResponse>,
+    val page: PageInfo
+)

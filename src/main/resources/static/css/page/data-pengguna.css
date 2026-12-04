@@ -6,7 +6,7 @@
     width: 60rem;
     max-width: 95vw;
 
-    height: 43rem;
+    height: 41rem;
     max-height: 95vh;
 
     padding: 1.5rem;
@@ -31,7 +31,7 @@
 
 .form-grid{
     display: grid;
-    grid-template-columns: 1.5fr 1fr;
+    grid-template-columns: 1fr 1.5fr;
     gap: 1.6rem;
     align-items: stretch;
 }
@@ -64,32 +64,8 @@
    IMAGE BOX
 ========================================== */
 
-.data-pengguna .image-box{
-    width: 100%;
-    height: 21rem; /* ukuran tetap */
-
-    display: flex;
-    justify-content: center;
-    align-items: center;
-
-    overflow: hidden;
-
-    border-radius: var(--border-radius-2);
-    background: var(--color-white);
-
-    flex-shrink: 0; /* cegah mengecil */
-    cursor: pointer;
-}
-
-.data-pengguna .image-box img{
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
-}
-
-.image-box .input-file{
-    display: none;
-}
+.data-pengguna .desain-item{ height: 26.3rem; }
+.data-pengguna .gambar-picker { height: 100%; }
 
 .password-group input.error{
     border: 1px solid #dc3545 !important;

@@ -1,6 +1,4 @@
-let selectedWebpFile = null;
-let pathGambarLama = null;
-
+let gambarPengguna = null;
 
 async function initPopupPengguna() {
 
@@ -18,12 +16,18 @@ async function initPopupPengguna() {
         html
     );
 
-    setDefaultGambarPengguna();
-
     await initPopupLoading();
     await initPopupLihatGambar();
-    await initPopupLoading();
     await initPopupGantiPassword();
+
+    // Tanpa `pelepas`: popup ini dipasang sekali di <body> dan tetap ada saat pindah
+    // halaman, jadi listener-nya tidak boleh dilepas oleh halaman mana pun.
+    // (Instance ini langsung dalam keadaan kosong; tidak perlu reset() lagi.)
+    gambarPengguna = buatPickerGambar({
+        idGambar: "popup-pengguna-gambar",
+        idFileInput: "popup-pengguna-file-input",
+        gambarKosong: noImagePerson
+    });
 
     getEl("tutup-popup-pengguna")
         .addEventListener("click", () => tutupPopupPengguna());
@@ -36,12 +40,6 @@ async function initPopupPengguna() {
 
         await showPopupGantiPassword();
     });
-    //GAMBAR
-    getEl("popup-pengguna-file-input")
-        .addEventListener("change", (event) => handlePreviewGambarPengguna(event));
-
-    initDragDrop();
-
 }
 async function showPopupPengguna(id) {
     getEl("popup-pengguna")
@@ -63,168 +61,27 @@ async function isiPopupPengguna(id) {
     getEl("popup-pengguna-nama-pengguna").value = penggunaAktif.namaPengguna;
     getEl("popup-pengguna-level").value = penggunaAktif.level;
 
-    pathGambarLama = penggunaAktif.pathGambar ?? "";
-
-    // set image
-    const previewImage =
-        getEl("popup-pengguna-gambar");
-
-    await showLoading("Memuat Gambar...");
-
-    previewImage.onload = () => {
-        hideLoading();
-    };
-
-    previewImage.onerror = () => {
-        hideLoading();
-        previewImage.src = noImagePerson;
-    };
-
-    previewImage.src =
-        penggunaAktif.pathGambar
-            ? `${BASE_URL}${penggunaAktif.pathGambar}`
-            : noImagePerson;
+    // Gambar dari server; bila kosong atau gagal dimuat, picker menampilkan placeholder
+    gambarPengguna.setGambar(
+        penggunaAktif.pathGambar ? `${BASE_URL}${penggunaAktif.pathGambar}` : "",
+        penggunaAktif.pathGambar ?? ""
+    );
 }
 function bersihPopupPengguna(){
-    selectedWebpFile = null;
     getEl("popup-pengguna-nama-lengkap").value = penggunaAktif.namaLengkap;
     getEl("popup-pengguna-nama-pengguna").value = penggunaAktif.namaPengguna;
     getEl("popup-pengguna-level").value = penggunaAktif.level;
 
-    setDefaultGambarPengguna();
-}
-
-//GAMBAR
-function setDefaultGambarPengguna(){
-
-    const img = getEl(`popup-pengguna-gambar`);
-
-    if(img.src.startsWith("blob:")){
-        URL.revokeObjectURL(img.src);
-    }
-
-    img.src = noImagePerson;
-}
-async function handlePreviewGambarPengguna(event) {
-    const file = event.target.files[0];
-    if (!file) return;
-
-    if (!file.type.startsWith("image/")) {
-        showToast("File harus berupa gambar", "warning");
-        event.target.value = "";
-        return;
-    }
-
-    try {
-        await showLoading("Memuat Gambar...");
-
-        selectedWebpFile = await convertToWebp(file, 800, 0.8);
-
-        const previewImage = getEl("popup-pengguna-gambar");
-
-        if (previewImage.dataset.url) {
-            URL.revokeObjectURL(previewImage.dataset.url);
-        }
-
-        const url = URL.createObjectURL(selectedWebpFile);
-        previewImage.dataset.url = url;
-        previewImage.onload = hideLoading;
-        previewImage.onerror = hideLoading;
-        previewImage.src = url;
-
-    } catch (error) {
-        await hideLoading();
-        showToast("Gagal memproses gambar", "error");
-        console.error(error);
-    }
-}
-function toggleMenuImagePengguna(button){
-    const current = button.nextElementSibling;
-
-    document.querySelectorAll(".dropdown-menu").forEach(menu => {
-        if(menu !== current){
-            menu.classList.remove("show");
-        }
-    });
-
-    current.classList.toggle("show");
-}
-function pilihGambarPengguna(){
-    const input = getEl(`popup-pengguna-file-input`)
-    input.value = "";
-    input.click();
-    tutupMenuImagePengguna();
-}
-function hapusGambarPengguna(){
-    const img = getEl(`popup-pengguna-gambar`);
-
-    img.src = noImagePerson;
-
-    selectedWebpFile = null;
-    pathGambarLama = "";
-
-    tutupMenuImagePengguna();
-}
-function lihatGambarPengguna(){
-    const img = document.getElementById(
-        `popup-pengguna-gambar`
-    );
-
-    if(!img.src || img.src === noImageStiker) return;
-
-    document.getElementById("img-fullscreen").src = img.src;
-
-    showPopupLihatGambar();
-    tutupMenuImagePengguna();
-}
-function tutupMenuImagePengguna() {
-    document.querySelectorAll(".dropdown-menu").forEach(menu => {
-        menu.classList.remove("show");
-    });
-}
-function initDragDrop() {
-    const container = getEl("popup-pengguna-gambar").parentElement; // atau id dropzone
-    if (container.dataset.dd) return;
-    container.dataset.dd = "1";
-
-    const on = e => {
-        e.preventDefault();
-        container.classList.add("dragover");
-    };
-
-    container.addEventListener("dragenter", on);
-    container.addEventListener("dragover", on);
-
-    container.addEventListener("dragleave", e => {
-        if (!container.contains(e.relatedTarget)) {
-            container.classList.remove("dragover");
-        }
-    });
-
-    container.addEventListener("drop", async e => {
-        e.preventDefault();
-        container.classList.remove("dragover");
-
-        const files = e.dataTransfer.files;
-        if (!files.length) return;
-
-        const sebelumnya = selectedWebpFile;
-        selectedWebpFile = null;
-        await handlePreviewGambarPengguna({ target: { files } });
-        if (!selectedWebpFile) selectedWebpFile = sebelumnya;
-        else container.classList.add("has-image");
-    });
-}
-function isGambarBerubah() {
-    return !!selectedWebpFile;
+    gambarPengguna.reset();
 }
 
 //SIMPAN
 async function uploadGambarPopupPengguna() {
-    if (!selectedWebpFile) return "";
+    const file = gambarPengguna.file();
+    if (!file) return "";
 
     const formData = new FormData();
-    formData.append("files", selectedWebpFile);
+    formData.append("files", file);
 
     const response = await apiFetch(BASE_URL_UPLOAD_GAMBAR, {
         method: "POST",
@@ -246,7 +103,6 @@ async function uploadGambarPopupPengguna() {
     const path = result?.[0]?.path;
     if (!path) throw new Error("Respons upload tidak berisi path");
 
-    selectedWebpFile = null;
     return path;
 }
 async function simpanPopupPengguna() {
@@ -264,8 +120,9 @@ async function simpanPopupPengguna() {
 
     await showLoading("Menyimpan Perubahan Data...");
     try {
-        let pathGambar = pathGambarLama;
-        if (isGambarBerubah()) {
+        // pathLama() = "" bila gambar dihapus, path lama bila tidak diubah
+        let pathGambar = gambarPengguna.pathLama();
+        if (gambarPengguna.berubah()) {
             pathGambar = await uploadGambarPopupPengguna();
         }
 
@@ -314,7 +171,3 @@ async function logoutLalu(callback) {
 
 window.initPopupPengguna = initPopupPengguna;
 window.showPopupPengguna = showPopupPengguna;
-window.toggleMenuImagePengguna = toggleMenuImagePengguna;
-window.pilihGambarPengguna = pilihGambarPengguna;
-window.hapusGambarPengguna = hapusGambarPengguna;
-window.lihatGambarPengguna = lihatGambarPengguna;

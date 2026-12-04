@@ -5,6 +5,9 @@
             <label>
                 <input type="text" id="txt-cari-data-penyesuaian" placeholder="Cari Data Penyesuaian Stok">
             </label>
+            <button type="button" id="hapus-cari-data-penyesuaian" class="search-clear" aria-label="Hapus pencarian" hidden>
+                <span class="material-symbols-sharp">close</span>
+            </button>
         </div>
         <!-- RANGE TANGGAL -->
         <div class="date-range-box">
@@ -36,19 +39,21 @@
             <table class="tbl-data">
                 <thead>
                 <tr>
-                    <th onclick="sortTabelBarangRusak('tanggal')">Tanggal</th>
-                    <th onclick="sortTabelBarangRusak('namaPengguna')">User</th>
-                    <th onclick="sortTabelBarangRusak('namaBarang')">Nama Barang</th>
-                    <th onclick="sortTabelBarangRusak('stokSistem')">Stok Sistem</th>
-                    <th onclick="sortTabelBarangRusak('stokFisik')">Stok Fisik</th>
-                    <th onclick="sortTabelBarangRusak('selisih')">Selisih</th>
-                    <th onclick="sortTabelBarangRusak('alasan')">Keterangan</th>
+                    <th data-urut='tanggal'>Tanggal</th>
+                    <th data-urut='namaPengguna'>User</th>
+                    <th data-urut='namaBarang'>Nama Barang</th>
+                    <th data-urut='stokSistem'>Stok Sistem</th>
+                    <th data-urut='stokFisik'>Stok Fisik</th>
+                    <th data-urut='selisih'>Selisih</th>
                 </tr>
                 </thead>
                 <tbody id="tbl-body-data-penyesuaian"></tbody>
             </table>
         </div>
-        <div id="pagination" class="pagination"></div>
+        <div id="pagination-bar" class="pagination-bar">
+            <div id="pagination" class="pagination"></div>
+            <div id="penyesuaian-count" class="pagination-info pagination-right">Total cetak: 0</div>
+        </div>
     </div>
 
     <!--POPUP PENYESUAIAN-->
@@ -123,17 +128,19 @@
                         </div>
                     </div>
                     <div class="content-data-penyesuaian-bawah-kanan">
-                        <!-- Preview -->
-                        <div class="image-box">
-                            <img id="popup-data-penyesuaian-preview-image" alt="Foto Penyesuaian">
-                        </div>
-
-                        <!-- Tombol Cari -->
-                        <button type="button" id="btn-popup-data-penyesuaian-cari-gambar">Cari Gambar</button>
-
-                        <!-- Input File -->
-                        <div class="input-file">
-                            <input type="file" id="popup-data-penyesuaian-file-input" accept="image/*" hidden>
+                        <div class="desain-item">
+                            <div class="gambar-picker">
+                                <img data-gambar-aksi="lihat" id="popup-data-penyesuaian-preview-image">
+                                <button type="button" class="menu-btn" data-gambar-aksi="menu">
+                                    <span class="material-symbols-sharp">more_vert</span>
+                                </button>
+                                <div class="dropdown-menu">
+                                    <button type="button" data-gambar-aksi="pilih">Pilih Gambar</button>
+                                    <button type="button" data-gambar-aksi="lihat">Lihat Gambar</button>
+                                    <button type="button" data-gambar-aksi="hapus">Hapus Gambar</button>
+                                </div>
+                                <input type="file" id="popup-data-penyesuaian-file-input" accept="image/*" hidden>
+                            </div>
                         </div>
                     </div>
                 </div>

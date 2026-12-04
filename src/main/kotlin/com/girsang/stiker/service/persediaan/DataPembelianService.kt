@@ -5,13 +5,10 @@ import com.girsang.stiker.model.mapper.PembelianMapper
 import com.girsang.stiker.model.dto.request.PembelianRequest
 import com.girsang.stiker.model.dto.request.PembelianRinciRequest
 import com.girsang.stiker.model.dto.response.NewTabelPembelianRinciPageResponse
-import com.girsang.stiker.model.dto.response.NewTabelPembelianRinciResponse
-import com.girsang.stiker.model.dto.response.OrderanTabelPageResponse
 import com.girsang.stiker.model.dto.response.PageInfo
 import com.girsang.stiker.model.dto.response.PembelianResponse
 import com.girsang.stiker.model.dto.response.PembelianRinciResponse
 import com.girsang.stiker.model.dto.response.TabelPembelianPageResponse
-import com.girsang.stiker.model.dto.response.TabelPembelianResponse
 import com.girsang.stiker.model.dto.response.TabelPembelianRinciResponse
 import com.girsang.stiker.model.dto.response.TabelRekapPembelianRinciPageResponse
 import com.girsang.stiker.model.entity.DataPembelian
@@ -21,6 +18,7 @@ import com.girsang.stiker.repository.DataPenggunaRepository
 import com.girsang.stiker.repository.DataPembelianRepository
 import com.girsang.stiker.repository.DataPembelianRinciRepository
 import org.springframework.data.domain.PageRequest
+import org.springframework.data.domain.Sort
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.math.BigDecimal
@@ -215,10 +213,17 @@ class DataPembelianService(
         awal: Long?,
         akhir: Long?,
         kata: String?,
+        sortParam: String?,
         page: Int,
         size: Int
     ): TabelPembelianPageResponse {
-        val pageable = PageRequest.of(page.coerceAtLeast(0), size.coerceIn(1, 100))
+        val sort = buatSort(
+            sortParam,
+            SORT_PEMBELIAN,
+            Sort.by(Sort.Direction.DESC, "dataPembelian.tanggal")
+                .and(Sort.by(Sort.Direction.DESC, "id"))
+        )
+        val pageable = PageRequest.of(page.coerceAtLeast(0), size.coerceIn(1, 100), sort)
         val kataBersih = kata?.trim()?.ifBlank { null }
 
         val hasil = repoPembelian.findTabelPembelian(awal, akhir, kataBersih, pageable)
@@ -234,10 +239,17 @@ class DataPembelianService(
         awal: Long?,
         akhir: Long?,
         kata: String?,
+        sortParam: String?,          // baru
         page: Int,
         size: Int
     ): NewTabelPembelianRinciPageResponse {
-        val pageable = PageRequest.of(page.coerceAtLeast(0), size.coerceIn(1, 100))
+        val sort = buatSort(
+            sortParam,
+            SORT_RINCI,
+            Sort.by(Sort.Direction.DESC, "dataPembelian.tanggal")
+                .and(Sort.by(Sort.Direction.DESC, "id"))
+        )
+        val pageable = PageRequest.of(page.coerceAtLeast(0), size.coerceIn(1, 100), sort)
         val kataBersih = kata?.trim()?.ifBlank { null }
 
         val hasil = repoPembelianRinci.findNewTabelPembelianRinci(awal, akhir, kataBersih, pageable)
@@ -253,10 +265,17 @@ class DataPembelianService(
         awal: Long?,
         akhir: Long?,
         kata: String?,
+        sortParam: String?,
         page: Int,
         size: Int
     ): TabelRekapPembelianRinciPageResponse {
-        val pageable = PageRequest.of(page.coerceAtLeast(0), size.coerceIn(1, 100))
+        val sort = buatSort(
+            sortParam,
+            SORT_REKAP,
+            Sort.by(Sort.Direction.DESC, "dataPembelian.tanggal")
+                .and(Sort.by(Sort.Direction.DESC, "id"))
+        )
+        val pageable = PageRequest.of(page.coerceAtLeast(0), size.coerceIn(1, 100), sort)
         val kataBersih = kata?.trim()?.ifBlank { null }
 
         val hasil = repoPembelianRinci.findRekapPembelianRinci(awal, akhir, kataBersih, pageable)
@@ -270,4 +289,30 @@ class DataPembelianService(
     @Transactional(readOnly = true)
     fun pembelianRinci(id: String): List<TabelPembelianRinciResponse> =
         repoPembelianRinci.findByPembelianId(id).map { mapper.toTabelResponse(it) }
+
+    private fun buatSort(param: String?, peta: Map<String, String>, default: Sort): Sort {
+        val bagian = (param ?: "").split(",")
+        val path = peta[bagian.getOrNull(0)] ?: return default
+        val arah = if (bagian.getOrNull(1).equals("desc", true)) Sort.Direction.DESC else Sort.Direction.ASC
+        return Sort.by(arah, path).and(Sort.by(Sort.Direction.DESC, "id"))
+    }
+
+    private val SORT_PEMBELIAN = mapOf(
+        "tanggal"       to "tanggal",
+        "namaPengguna"  to "dataPengguna.namaPengguna",
+        "subtotal"      to "subtotal"
+    )
+
+    private val SORT_RINCI = mapOf(
+        "tanggal"    to "dataPembelian.tanggal",
+        "namaBarang" to "dataBarang.namaBarang",
+        "harga"      to "harga",
+        "jumlah"     to "jumlah",
+        "total"      to "total"
+    )
+
+    private val SORT_REKAP = mapOf(
+        "namaBarang"    to "dataBarang.namaBarang",
+        "jumlah"        to "jumlah"
+    )
 }

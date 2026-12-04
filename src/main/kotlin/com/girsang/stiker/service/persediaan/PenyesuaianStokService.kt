@@ -2,12 +2,16 @@ package com.girsang.stiker.service.persediaan
 
 import com.girsang.stiker.config.JenisRiwayatStok
 import com.girsang.stiker.model.dto.request.PenyesuaianStokRequest
+import com.girsang.stiker.model.dto.response.PageInfo
 import com.girsang.stiker.model.dto.response.PenyesuaianStokResponse
+import com.girsang.stiker.model.dto.response.TabelPenyesuaianPageResponse
 import com.girsang.stiker.model.entity.DataPenyesuaianStok
 import com.girsang.stiker.model.mapper.DataBarangMapper
 import com.girsang.stiker.repository.DataBarangRepository
 import com.girsang.stiker.repository.DataPenggunaRepository
 import com.girsang.stiker.repository.PenyesuaianStokRepository
+import org.springframework.data.domain.PageRequest
+import org.springframework.data.domain.Sort
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.LocalDate
@@ -25,6 +29,32 @@ class PenyesuaianStokService(
     @Transactional(readOnly = true)
     fun semuaPenyesuaian(): List<PenyesuaianStokResponse> =
         repoPenyesuaian.findAll().map { mapper.toResponse(it) }
+
+    @Transactional(readOnly = true)
+    fun tabelPenyesuaianStok(
+        awal: Long?,
+        akhir: Long?,
+        kata: String?,
+        sortParam: String?,          // baru
+        page: Int,
+        size: Int
+    ): TabelPenyesuaianPageResponse {
+        val sort = buatSort(
+            sortParam,
+            SORT_PENYESUAIAN,
+            Sort.by(Sort.Direction.DESC, "dataPenyesuaianStok.tanggal")
+                .and(Sort.by(Sort.Direction.DESC, "id"))
+        )
+        val pageable = PageRequest.of(page.coerceAtLeast(0), size.coerceIn(1, 100), sort)
+        val kataBersih = kata?.trim()?.ifBlank { null }
+
+        val hasil = repoPenyesuaian.findTabelPenyesuaianStok(awal, akhir, kataBersih, pageable)
+
+        return TabelPenyesuaianPageResponse(
+            content = hasil.content,
+            page = PageInfo(hasil.size, hasil.number, hasil.totalElements, hasil.totalPages)
+        )
+    }
 
     @Transactional(readOnly = true)
     fun cariId(id: String): PenyesuaianStokResponse {
@@ -134,4 +164,20 @@ class PenyesuaianStokService(
             ?.minusNanos(1)
             ?.toInstant()
             ?.toEpochMilli()
+
+    private fun buatSort(param: String?, peta: Map<String, String>, default: Sort): Sort {
+        val bagian = (param ?: "").split(",")
+        val path = peta[bagian.getOrNull(0)] ?: return default
+        val arah = if (bagian.getOrNull(1).equals("desc", true)) Sort.Direction.DESC else Sort.Direction.ASC
+        return Sort.by(arah, path).and(Sort.by(Sort.Direction.DESC, "id"))
+    }
+
+    private val SORT_PENYESUAIAN = mapOf(
+        "tanggal"       to "tanggal",
+        "namaPengguna"  to "dataPengguna.namaPengguna",
+        "namaBarang"      to "dataBarang.namaBarang",
+        "stokSistem"      to "stokSistem",
+        "stokFisik"      to "stokFisik",
+        "selisih"      to "selisih",
+    )
 }

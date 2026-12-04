@@ -85,10 +85,11 @@ class DataPembelianController (
         @RequestParam(required = false) awal: Long?,
         @RequestParam(required = false) akhir: Long?,
         @RequestParam(required = false) kata: String?,
+        @RequestParam(required = false) sort: String?,
         @RequestParam(defaultValue = "0") page: Int,
         @RequestParam(defaultValue = "20") size: Int
     ): TabelPembelianPageResponse {
-        return pembelianService.tabelDataPembelian(awal, akhir, kata, page, size)
+        return pembelianService.tabelDataPembelian(awal, akhir, kata, sort, page, size)
     }
 
     @GetMapping("/data-tabel-rinci")
@@ -96,10 +97,11 @@ class DataPembelianController (
         @RequestParam(required = false) awal: Long?,
         @RequestParam(required = false) akhir: Long?,
         @RequestParam(required = false) kata: String?,
+        @RequestParam(required = false) sort: String?,        // baru
         @RequestParam(defaultValue = "0") page: Int,
         @RequestParam(defaultValue = "20") size: Int
     ): NewTabelPembelianRinciPageResponse {
-        return pembelianService.newTabelPembelianRinci(awal, akhir, kata, page, size)
+        return pembelianService.newTabelPembelianRinci(awal, akhir, kata, sort, page, size)
     }
 
     @GetMapping("/data-tabel-rekap")
@@ -107,10 +109,11 @@ class DataPembelianController (
         @RequestParam(required = false) awal: Long?,
         @RequestParam(required = false) akhir: Long?,
         @RequestParam(required = false) kata: String?,
+        @RequestParam(required = false) sort: String?,
         @RequestParam(defaultValue = "0") page: Int,
         @RequestParam(defaultValue = "20") size: Int
     ): TabelRekapPembelianRinciPageResponse {
-        return pembelianService.tabelRekapPembelianRinci(awal, akhir, kata, page, size)
+        return pembelianService.tabelRekapPembelianRinci(awal, akhir, kata, sort, page, size)
     }
 
     @GetMapping("/{id}/rincian")

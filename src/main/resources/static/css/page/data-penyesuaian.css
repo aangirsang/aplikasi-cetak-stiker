@@ -95,35 +95,9 @@
 }
 
 /*GAMBAR*/
+.data-penyesuaian .desain-item{ height: 25rem; }
+.data-penyesuaian .gambar-picker { height: 100%; }
 
-.data-penyesuaian .image-box{
-      width: 100%;
-      height: 21rem; /* ukuran tetap */
-
-    background: red;
-
-      display: flex;
-      justify-content: center;
-      align-items: center;
-
-      overflow: hidden;
-
-      border-radius: var(--border-radius-2);
-      background: var(--color-white);
-
-      flex-shrink: 0; /* cegah mengecil */
-      cursor: pointer;
-  }
-
-.data-penyesuaian .image-box img{
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
-}
-
-.image-box .input-file{
-    display: none;
-}
 
 /*TABEL*/
 .penyesuaian-row:hover td,

@@ -96,6 +96,11 @@ thead th {
     flex: 1;
 }
 
+/*Panah Sort*/
+th[data-urut] { cursor: pointer; user-select: none; }
+th.urut-asc::after  { content: " ▲"; font-size: .7em; }
+th.urut-desc::after { content: " ▼"; font-size: .7em; }
+
 /*
 .selected-row{
     background:#e3f2fd;

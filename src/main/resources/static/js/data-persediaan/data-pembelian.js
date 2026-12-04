@@ -26,7 +26,6 @@
 /* ---------------------------------------------------------------------
  * 1. STATE
  * ------------------------------------------------------------------- */
-
 // Filter dipakai bersama oleh semua tampilan
 const filter = { kata: "", awal: null, akhir: null };
 
@@ -52,20 +51,11 @@ const BARIS_MAX = 100;   // backend membatasi size maksimal 100
 // Fungsi pelepas listener; dikosongkan di destroyDataPembelian()
 const pembersih = [];
 
-const PEMISAH_CSV = "|";   // Excel berlokal Indonesia membutuhkan ";" agar kolom terpisah
 
 
 /* ---------------------------------------------------------------------
  * 2. UTILITAS UMUM
  * ------------------------------------------------------------------- */
-
-function debounce(fn, delay = 300) {
-    let timer;
-    return (...args) => {
-        clearTimeout(timer);
-        timer = setTimeout(() => fn(...args), delay);
-    };
-}
 
 // Pasang listener sekaligus mencatat cara melepasnya.
 // target boleh berupa elemen atau id elemen.
@@ -76,164 +66,19 @@ function pasang(target, jenis, fn) {
     pembersih.push(() => el.removeEventListener(jenis, fn));
 }
 
-// Parameter query yang sama untuk semua tampilan (halaman, ukuran, tanggal, kata)
-function bangunQueryFilter(page, size) {
-    const params = new URLSearchParams({ page: page - 1, size });
-
-    if (filter.awal || filter.akhir) {
-        const awal = new Date(filter.awal || filter.akhir);
-        awal.setHours(0, 0, 0, 0);
-        const akhir = new Date(filter.akhir || filter.awal);
-        akhir.setHours(23, 59, 59, 999);
-        params.set("awal", awal.getTime());
-        params.set("akhir", akhir.getTime());
-    }
-
-    if (filter.kata) params.set("kata", filter.kata);
-    return params;
-}
-
-// Membaca respons Spring Page: { content, page: { totalElements, totalPages } }
-function bacaResponsePage(json) {
-    return {
-        items:         json.content ?? [],
-        totalElements: json.page?.totalElements ?? json.totalElements ?? 0,
-        totalPages:    json.page?.totalPages    ?? json.totalPages    ?? 0
-    };
-}
-
-// Jumlah baris yang muat di dalam card. `cadangan` dipakai bila card
-// tersembunyi / belum terukur (tinggi 0), supaya tidak jadi NaN.
-function hitungBarisTabel(tbodyId, cadangan) {
-    if (modeResponsive()) return ROWS_TETAP_RESPONSIVE;
-
-    const tbody = getEl(tbodyId);
-    const card = tbody?.closest(".tabel-page-card");
-    if (!card || !card.clientHeight) return cadangan;
-
-    const thead = card.querySelector("thead");
-    const baris = tbody.querySelector("tr");
-    const remPx = parseFloat(getComputedStyle(document.documentElement).fontSize);
-    const tinggiBaris = baris ? baris.getBoundingClientRect().height : remPx * 2.8;
-    if (!tinggiBaris) return cadangan;
-
-    const tersedia = card.clientHeight - (thead ? thead.offsetHeight : 0);
-    return Math.min(BARIS_MAX, Math.max(BARIS_MIN, Math.floor(tersedia / tinggiBaris)));
-}
-
 function formatTanggalPanjang(tanggal) {
     return new Date(tanggal).toLocaleDateString("id-ID", {
         weekday: "long", day: "numeric", month: "long", year: "numeric"
     });
 }
 
-
-/* ---------------------------------------------------------------------
- * 3. PABRIK TAMPILAN TABEL
- *
- * Satu pemanggilan = satu tampilan lengkap: fetch per halaman, render,
- * pagination, total, ukuran halaman otomatis, dan pembatalan respons usang.
- *
- * Konfigurasi:
- *   key, judul   : id & nama di pemilih tampilan
- *   viewId       : id elemen pembungkus tampilan (.view-container)
- *   tbodyId      : id <tbody> yang diisi
- *   endpoint     : URL data (menerima ?page=&size=&awal=&akhir=&kata=)
- *   label        : dipakai di "Total {label}: N" dan pesan error
- *   kolom        : jumlah kolom (untuk baris "Tidak ada data")
- *   htmlBaris    : (item) => string HTML <tr>
- *   setelahRender: (items) => void, opsional, dipanggil setelah tabel terisi
- *   download     : { nama, header, baris } untuk tombol download
- * ------------------------------------------------------------------- */
-function buatViewTabel({ key, judul, viewId, tbodyId, endpoint, label, kolom,
-                           htmlBaris, setelahRender, download }) {
-    let page = 1;
-    let rows = 10;
-    let reqId = 0;
-    let observer = null;
-
-    const tbody = () => getEl(tbodyId);
-    const aktif = () => viewAktif === key;
-
-    async function render(ukurUlang = true) {
-        if (!aktif() || !tbody()) return;
-
-        const myReq = ++reqId;
-        rows = hitungBarisTabel(tbodyId, rows);
-
-        try {
-            const response = await apiFetch(`${endpoint}?${bangunQueryFilter(page, rows)}`);
-            if (!response.ok) throw new Error(`Gagal memuat data ${label}!`);
-
-            const hasil = bacaResponsePage(await response.json());
-
-            // Respons usang: tampilan sudah diganti / ada render yang lebih baru
-            if (myReq !== reqId || !aktif() || !tbody()) return;
-
-            // Halaman melewati batas (misal setelah hapus data): mundur satu halaman
-            if (hasil.totalPages > 0 && page > hasil.totalPages) {
-                page = hasil.totalPages;
-                return render(ukurUlang);
-            }
-
-            tbody().innerHTML = hasil.items.length
-                ? hasil.items.map(htmlBaris).join("")
-                : `<tr><td colspan="${kolom}">Tidak ada data</td></tr>`;
-
-            getEl("pembelian-count").textContent = `Total ${label}: ${hasil.totalElements}`;
-            loadPagination("pagination", hasil.totalElements, page, rows, pindahHalaman);
-
-            setelahRender?.(hasil.items);
-
-            // Tinggi baris asli baru diketahui setelah terisi: ukur ulang sekali
-            if (ukurUlang && hitungBarisTabel(tbodyId, rows) !== rows) {
-                return render(false);
-            }
-        } catch (error) {
-            if (myReq !== reqId) return;
-            console.error(error);
-            showToast(error.message, "error");
-        }
-    }
-
-    async function pindahHalaman(p) {
-        page = p;
-        await render();
-    }
-
-    // Ukuran jendela berubah -> hitung ulang jumlah baris
-    function pasangObserver() {
-        if (observer) return;
-        const card = tbody()?.closest(".tabel-page-card");
-        if (!card) return;
-
-        observer = new ResizeObserver(debounce(() => {
-            if (!aktif() || !card.isConnected) return;
-            if (hitungBarisTabel(tbodyId, rows) !== rows) render();
-        }, 150));
-        observer.observe(card);
-    }
-
-    return {
-        key, judul, viewId, endpoint, download,
-
-        // Mulai dari halaman 1 (ganti tampilan, filter berubah, data baru)
-        load: async () => { page = 1; pasangObserver(); await render(); },
-
-        // Tetap di halaman sekarang (setelah edit / hapus)
-        reload: () => render(),
-
-        // Dipanggil saat tampilan ditutup: lepas observer, abaikan respons yang masih jalan
-        destroy: () => { reqId++; observer?.disconnect(); observer = null; }
-    };
-}
-
-
 /* ---------------------------------------------------------------------
  * 4. DEFINISI TAMPILAN
  * ------------------------------------------------------------------- */
+const dasarPembelian = { filter, idTotal: "pembelian-count" };
 
 const viewDataPembelian = buatViewTabel({
+    ...dasarPembelian,
     key:      "data-pembelian",
     judul:    "Data Pembelian",
     viewId:   "view-data-pembelian",
@@ -241,6 +86,7 @@ const viewDataPembelian = buatViewTabel({
     endpoint: `${BASE_URL_PEMBELIAN}/data-tabel`,
     label:    "Pembelian",
     kolom:    4,
+    sortDefault: { field: "tanggal", arah: "desc" },
     htmlBaris:     htmlBarisPembelian,
     setelahRender: setelahRenderPembelian,
     download: {
@@ -258,6 +104,7 @@ const viewPembelianRinci = buatViewTabel({
     endpoint: `${BASE_URL_PEMBELIAN}/data-tabel-rinci`,
     label:    "Rincian",
     kolom:    5,
+    sortDefault: { field: "tanggal", arah: "desc" },
     htmlBaris: r => `
         <tr>
             <td>${formatTanggal(r.tanggal)}</td>
@@ -281,6 +128,7 @@ const viewRekap = buatViewTabel({
     endpoint: `${BASE_URL_PEMBELIAN}/data-tabel-rekap`,
     label:    "Barang",
     kolom:    2,
+    sortDefault: { field: "jumlah", arah: "desc" },
     htmlBaris: r => `
         <tr>
             <td>${escHtml(r.namaBarang)}</td>
@@ -325,6 +173,17 @@ async function gantiTampilan(key) {
 // Filter berubah: muat ulang tampilan yang sedang terlihat dari halaman 1
 function muatUlangViewAktif() {
     return VIEWS[viewAktif]?.load();
+}
+
+function pasangUrutHeader() {
+    Object.values(VIEWS).forEach(view => {
+        // thead pertama = tabel utama (thead tabel detail ada di dalam tbody)
+        const thead = getEl(view.viewId).querySelector("thead");
+        pasang(thead, "click", e => {
+            const th = e.target.closest("th[data-urut]");
+            if (th) view.urut(th.dataset.urut);
+        });
+    });
 }
 
 
@@ -673,20 +532,18 @@ async function hapusDataPembelian(id) {
  *    Konfigurasi (nama, header, baris) ada di tiap view, bagian 4.
  * ------------------------------------------------------------------- */
 
-// Bungkus teks agar aman dari tanda kutip
-function csvTeks(teks) {
-    return `"${String(teks ?? "").replace(/"/g, '""')}"`;
-}
+
 
 // Ambil semua halaman dari endpoint, dengan filter yang sedang aktif
-async function ambilSemuaData(endpoint) {
+async function ambilSemuaData(view) {
     const UKURAN = 100;
     const semua = [];
     let page = 1;
     let totalPages = 1;
 
     do {
-        const response = await apiFetch(`${endpoint}?${bangunQueryFilter(page, UKURAN)}`);
+        const response = await apiFetch(
+            `${view.endpoint}?${bangunQueryFilter(page, UKURAN, view.sort(), filter)}`);
         if (!response.ok) throw new Error("Gagal mengambil data untuk didownload!");
 
         const hasil = bacaResponsePage(await response.json());
@@ -706,7 +563,7 @@ async function downloadDataPembelian() {
     await showLoading(`Download ${nama.replaceAll("_", " ")}..`);
 
     try {
-        const data = await ambilSemuaData(view.endpoint);
+        const data = await ambilSemuaData(view);   // di downloadDataPembelian
         if (!data.length) {
             showToast("Tidak ada data untuk didownload", "error");
             return;
@@ -757,6 +614,7 @@ async function initDataPembelian() {
     await initPilihBarang();
     await initPopupLoading();
     await initPopupHapus();
+    pasangUrutHeader();
 
     resetFilter();
     resetPopup();

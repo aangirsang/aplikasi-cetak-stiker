@@ -1,11 +1,4 @@
 let dataPengguna = [];
-let currentPagePengguna = 1;
-let rowsPerPagePengguna = 10;
-
-let cariPengguna = "";
-
-let sortFieldPengguna = "namaPengguna";
-let sortDirectionPengguna = "asc";
 
 let dataLevel = [];
 let selectedLevel = null;
@@ -13,212 +6,149 @@ let selectedPengguna = null;
 
 let isEdit = false;
 
-let pathGambarLama = "";
-let selectedWebpFile = null;
+let gambarPengguna = null;
 
 
-async function initDataPengguna() {
-    await loadTablePengguna(true);
-    setDefaultGambarPengguna();
-    await initPopupHapus();
-    await initPopupLoading();
+const filterPengguna = { kata: "" };
+const pelepasPengguna = buatPelepas();
 
-    getEl("cari-data-pengguna").addEventListener("input", async function(){
-        cariPengguna = this.value.trim().toLowerCase();
-        currentPagePengguna = 1;
-        //openedDetailStiker = null;
-        await loadTablePengguna();
-    });
+const tabelPengguna = buatViewTabel({
+    key:      "pengguna",
+    tbodyId:  "tbl-body-data-pengguna",
+    endpoint: `${BASE_URL_PENGGUNA}/data-tabel`,
+    label:    "Pengguna",
+    kolom:    5,
+    filter:   filterPengguna,
+    sortDefault: { field: "namaLengkap", arah: "asc" },   // samakan dengan default backend
+    idTotal:  "pengguna-count",                           // samakan dengan id elemen total di HTML
 
-    getEl("btn-tambah-data-pengguna").addEventListener("click", () => showPopupDataPengguna());
-    getEl("btn-popup-data-pengguna-batal").addEventListener("click", closePopupPengguna);
-    getEl("btn-popup-data-pengguna-simpan").addEventListener("click", () => simpanDataPengguna());
-
-    getEl("btn-popup-data-pengguna-cari-gambar").addEventListener("click", cariGambar);
-    getEl("popup-data-pengguna-file-input").addEventListener("change", handlePreviewGambar);
-
-    getEl(
-        "popup-data-pengguna-kata-sandi"
-    ).addEventListener(
-        "input",
-        validateUlangiPassword
-    );
-
-    getEl(
-        "popup-data-pengguna-ulangi-kata-sandi"
-    ).addEventListener(
-        "input",
-        validateUlangiPassword
-    );
-
-    try{
-        dataLevel = await fetchDataLevel();
-        renderLevelOptions();
-    }catch(error){
-        console.error(error);
-        dataLevel = [];
-    }
-
-    const customSelect =
-        getEl("custom-select");
-
-    const selectBox =
-        customSelect.querySelector(
-            ".select-box"
-        );
-
-    selectBox.addEventListener(
-        "click",
-        () => {
-            customSelect.classList
-                .toggle("active");
-        }
-    );
-
-    /* klik luar = tutup */
-    document.addEventListener("click", (e) => {
-
-        if(!customSelect.contains(e.target)){
-            customSelect.classList
-                .remove("active");
-        }
-    });
-}
-
-// TABEL DATA PENGGUNA
-async function loadTablePengguna(reload = false){
-
-    try{
-        if(reload){
-            cariPengguna = "";
-            dataPengguna = await fetchDataPengguna();
-        }
-
-        const filtered = getFilteredDataPengguna();
-        const sorted = getSortedDataPengguna(filtered);
-        const paginated = getPaginatedData( sorted, currentPagePengguna, rowsPerPagePengguna);
-
-        renderTablePengguna(paginated);
-
-        loadPagination("pagination", filtered.length, currentPagePengguna, rowsPerPagePengguna, changePagePengguna);
-
-    }catch(error){
-
-        console.error(error);
-        dataPengguna = [];
-    }
-}
-async function fetchDataPengguna(){
-
-    const response =
-        await apiFetch(BASE_URL_PENGGUNA);
-
-    if(!response.ok){
-        throw new Error(
-            "Gagal mengambil data pengguna"
-        );
-    }
-
-    return await response.json();
-}
-function getFilteredDataPengguna(){
-
-    return dataPengguna.filter(item => {
-        const semuaData = `
-            ${item.namaLengkap}
-            ${item.namaPengguna}
-            ${item.dataLevel?.level ?? ""}
-            ${item.status ? "aktif" : "non-aktif"}
-        `.toLowerCase();
-
-        return semuaData.includes(
-            cariPengguna
-        );
-    });
-}
-function getSortedDataPengguna(data){
-
-    return [...data].sort((a, b) => {
-
-        let valueA = a[sortFieldPengguna];
-        let valueB = b[sortFieldPengguna];
-
-        // nested object
-        if(sortFieldPengguna === "level"){
-            valueA = a.dataLevel?.level ?? "";
-            valueB = b.dataLevel?.level ?? "";
-        }
-
-        // boolean
-        if(typeof valueA === "boolean"){
-            valueA = valueA ? 1 : 0;
-            valueB = valueB ? 1 : 0;
-        }
-
-        // string
-        if(typeof valueA === "string"){
-            const result =
-                valueA.localeCompare(valueB);
-
-            return sortDirectionPengguna === "asc"
-                ? result
-                : -result;
-        }
-
-        // number
-        const result = valueA - valueB;
-
-        return sortDirectionPengguna === "asc"
-            ? result
-            : -result;
-    });
-}
-function renderTablePengguna(data){
-
-    const tbody = getEl("tbl-body-data-pengguna");
-
-    tbody.innerHTML =
-        data.map(item =>
-            createRowPengguna(item)
-        ).join("");
-}
-function createRowPengguna(item){
-
-    return `
+    htmlBaris: item => `
         <tr class="pengguna-row">
-            <td>${item.namaLengkap}</td>
-            <td>${item.namaPengguna}</td>
-            <td>${item.dataLevel.level}</td>
+            <td>${escHtml(item.namaLengkap)}</td>
+            <td>${escHtml(item.namaPengguna)}</td>
+            <td>${escHtml(item.dataLevel)}</td>
             <td>${item.status ? "Aktif" : "Non-Aktif"}</td>
-
             <td>
                 <div class="actions">
-                    <button
-                        onclick="showPopupDataPengguna('${item.id}')">
+                    <button type="button" data-aksi="edit" data-id="${escHtml(item.id)}">
                         <span class="material-symbols-sharp">edit</span>
                     </button>
-
-                    <button onclick="konfirmasiHapusPengguna('${item.id}')">
+                    <button type="button" data-aksi="hapus" data-id="${escHtml(item.id)}">
                         <span class="material-symbols-sharp">delete</span>
                     </button>
                 </div>
             </td>
-        </tr>
-    `;
-}
-async function sortTablePengguna(field){
-    if(sortFieldPengguna === field){
-        sortDirectionPengguna = sortDirectionPengguna === "asc" ? "desc" : "asc";
-    } else {
-        sortFieldPengguna = field;
-        sortDirectionPengguna = "asc";
+        </tr>`
+});
+
+
+async function initDataPengguna() {
+    await initTabelPengguna();   // harus pertama: di dalamnya ada lepasSemua()
+    await initPopupHapus();
+    await initPopupLoading();
+    await initPopupLihatGambar();
+
+    const p = pelepasPengguna.pasang;   // singkatan
+
+    // pencarian
+    const inputCari = getEl("cari-data-pengguna");
+    p(inputCari, "input", debounce(() => cariPenggunaBaru(inputCari.value)));
+
+    // tombol & popup
+    p("btn-tambah-data-pengguna",             "click", () => showPopupDataPengguna());
+    p("btn-popup-data-pengguna-batal",        "click", closePopupPengguna);
+    p("btn-popup-data-pengguna-simpan",       "click", () => simpanDataPengguna());
+    p("popup-data-pengguna-kata-sandi",        "input", validateUlangiPassword);
+    p("popup-data-pengguna-ulangi-kata-sandi", "input", validateUlangiPassword);
+
+    try {
+        dataLevel = await fetchDataLevel();
+        renderLevelOptions();
+    } catch (error) {
+        console.error(error);
+        dataLevel = [];
     }
 
-    await loadTablePengguna();
+    // custom select level
+    const customSelect = getEl("custom-select");
+    p(customSelect.querySelector(".select-box"), "click",
+        () => customSelect.classList.toggle("active"));
+
+    // klik di luar = tutup
+    p(document, "click", e => {
+        if (!customSelect.contains(e.target)) customSelect.classList.remove("active");
+    });
+
+    //Gambar
+    gambarPengguna = buatPickerGambar({
+        idGambar: "popup-data-pengguna-gambar",
+        idFileInput: "popup-data-pengguna-file-input",
+        gambarKosong: noImagePerson
+    });
 }
-async function changePagePengguna(page){
-    currentPagePengguna = page;
-    await loadTablePengguna();
+
+// TABEL DATA PENGGUNA
+/* =====================================================================
+ * data-pengguna-tabel.js  (bagian TABEL dari halaman Data Pengguna)
+ *
+ * Menggantikan: dataPengguna, cariPengguna, sortFieldPengguna,
+ *   sortDirectionPengguna, currentPagePengguna, rowsPerPagePengguna,
+ *   loadTablePengguna, fetchDataPengguna, getFilteredDataPengguna,
+ *   getSortedDataPengguna, renderTablePengguna, createRowPengguna,
+ *   sortTablePengguna, changePagePengguna (juga getPaginatedData bila
+ *   hanya dipakai di sini).
+ *
+ * Popup tambah/edit/hapus tetap memakai kode lama.
+ * Butuh tabel-util.js (dimuat lebih dulu).
+ * ===================================================================== */
+
+
+async function initTabelPengguna() {
+    destroyTabelPengguna();   // aman bila halaman dibuka berulang kali
+    filterPengguna.kata = "";
+
+    const tbody = getEl("tbl-body-data-pengguna");
+
+    // Klik judul kolom -> urutkan (butuh data-urut di <th>)
+    pelepasPengguna.pasang(tbody.closest(".tabel-page-card").querySelector("thead"), "click", e => {
+        const th = e.target.closest("th[data-urut]");
+        if (th) tabelPengguna.urut(th.dataset.urut);
+    });
+
+    // Satu listener untuk semua tombol aksi di baris
+    pelepasPengguna.pasang(tbody, "click", e => {
+        const tombol = e.target.closest("[data-aksi]");
+        if (!tombol) return;
+
+        const { aksi, id } = tombol.dataset;
+        if (aksi === "edit")  showPopupDataPengguna(id);
+        if (aksi === "hapus") konfirmasiHapusPengguna(id);
+    });
+
+    await tabelPengguna.load();
+}
+
+// Dari handler kolom pencarian:
+//   input.addEventListener("input", debounce(e => cariPenggunaBaru(e.target.value)));
+function cariPenggunaBaru(kata) {
+    filterPengguna.kata = kata.trim();
+    return tabelPengguna.load();   // kembali ke halaman 1
+}
+
+// Setelah simpan / hapus:
+//   data baru -> muatUlangTabelPengguna(true)    (halaman 1)
+//   edit/hapus -> muatUlangTabelPengguna(false)  (tetap di halaman ini)
+function muatUlangTabelPengguna(kembaliKeHalaman1 = false) {
+    return kembaliKeHalaman1 ? tabelPengguna.load() : tabelPengguna.reload();
+}
+
+// Panggil dari destroy halaman pengguna
+function destroyTabelPengguna() {
+    tabelPengguna.destroy();
+    pelepasPengguna.lepasSemua();
+}
+function destroyDataPengguna() {
+    destroyTabelPengguna();   // tabel + semua listener di atas
 }
 
 // LOAD DATA LEVEL
@@ -286,7 +216,7 @@ function initOptionLevel(){
 }
 
 // POPUP
-function showPopupDataPengguna(id = null){
+async function showPopupDataPengguna(id = null){
 
     const popup = getEl("popup-data-pengguna");
     const popupTitle = getEl("popup-data-pengguna-title");
@@ -295,13 +225,13 @@ function showPopupDataPengguna(id = null){
     bersihPopupDataPengguna();
 
     if(id){
-        const data = dataPengguna.find(
-            item => String(item.id) === String(id)
-        );
-
         popupTitle.textContent = "Edit Data Pengguna";
 
-        isiPopupDataPengguna(data);
+        const response = await apiFetch(`${BASE_URL_PENGGUNA}/${encodeURIComponent(id)}`)
+        if (!response.ok) throw new Error("Gagal memuat data pengguna!");
+        const data = await response.json();
+
+        await isiPopupDataPengguna(data);
 
         isEdit = true;
         selectedPengguna = id;
@@ -313,8 +243,6 @@ function showPopupDataPengguna(id = null){
     popup.classList.add("show");
 }
 async function isiPopupDataPengguna(data){
-
-    pathGambarLama = data.pathGambar ?? "";
 
     getEl("popup-data-pengguna-nama-lengkap").value = data.namaLengkap ?? "";
     getEl("popup-data-pengguna-nama-pengguna").value = data.namaPengguna ?? "";
@@ -338,24 +266,10 @@ async function isiPopupDataPengguna(data){
     }
 
     // set image
-    const previewImage =
-        getEl("popup-data-pengguna-preview-image");
-
-    await showLoading("Memuat Gambar...");
-
-    previewImage.onload = () => {
-        hideLoading();
-    };
-
-    previewImage.onerror = () => {
-        hideLoading();
-        previewImage.src = noImagePerson;
-    };
-
-    previewImage.src =
-        data.pathGambar
-            ? `${BASE_URL}${data.pathGambar}`
-            : noImagePerson;
+    gambarPengguna.setGambar(
+        data.pathGambar ? `${BASE_URL}${data.pathGambar}` : "",
+        data.pathGambar ?? ""
+    );
 
 }
 function closePopupPengguna(){
@@ -382,19 +296,12 @@ function bersihPopupDataPengguna(){
     // reset custom select
     resetCustomSelect();
 
-    // reset image
-    getEl(
-        "popup-data-pengguna-preview-image"
-    ).src = noImagePerson;
-
-    getEl("popup-data-pengguna-file-input").value = "";
-
-    // reset selected level
     selectedLevel = null;
     selectedPengguna = null;
     isEdit = false;
-    pathGambarLama = "";
-    selectedWebpFile = null;
+
+    //reset gambar
+    gambarPengguna.reset();
 }
 
 // CUSTOM SELECT
@@ -491,6 +398,7 @@ function validasiSimpanDataPengguna() {
     if (!status) {
         tandaiInvalid(getEl('popup-data-pengguna-status-grup'));
         valid = false;
+        showToast("Mohon Lengkapi Data!!", "warning");
     }
 
     const sandi = getValue('popup-data-pengguna-kata-sandi').trim();
@@ -500,11 +408,9 @@ function validasiSimpanDataPengguna() {
         tandaiInvalid(getEl('popup-data-pengguna-kata-sandi'));
         tandaiInvalid(getEl('popup-data-pengguna-ulangi-kata-sandi'));
         valid = false;
+        showToast("Mohon periksa data kata sandi!!", "warning");
     }
 
-    if(!valid){
-        showToast("Mohon Lengkapi Data!!", "warning");
-    }
     return valid;
 }
 async function simpanDataPengguna() {
@@ -518,13 +424,6 @@ async function simpanDataPengguna() {
             'input[name="popup-data-pengguna-status"]:checked'
         )?.value === "true";
 
-
-    let pathGambar = pathGambarLama;
-
-    if(isGambarBerubah()){
-        pathGambar = await uploadGambarPengguna();
-    }
-
     await showLoading(
         isEdit
             ? "Mengubah Data Pengguna..."
@@ -532,6 +431,11 @@ async function simpanDataPengguna() {
     );
 
     try {
+        let pathGambar = gambarPengguna.pathLama();
+        if (gambarPengguna.berubah()) {
+            pathGambar = await uploadGambarPengguna();
+        }
+
         if(isEdit){
             const response = await apiFetch(`${BASE_URL_PENGGUNA}/${selectedPengguna}`, {
                 method: 'PUT',
@@ -549,6 +453,7 @@ async function simpanDataPengguna() {
             });
 
             if(await gagalSimpan(response)) return
+            await muatUlangTabelPengguna(false);
         } else {
             const response = await apiFetch(BASE_URL_PENGGUNA, {
                 method: 'POST',
@@ -566,12 +471,13 @@ async function simpanDataPengguna() {
             });
 
             if(await gagalSimpan(response)) return
+
+            await muatUlangTabelPengguna(true)
         }
 
         closePopupPengguna();
 
         bersihPopupDataPengguna();
-        await loadTablePengguna(true);
 
         showToast(
             "Data pengguna berhasil disimpan",
@@ -585,38 +491,33 @@ async function simpanDataPengguna() {
 
 }
 async function uploadGambarPengguna() {
+    const file = gambarPengguna.file();
+    if (!file) return "";
 
-    if(!selectedWebpFile){
-        return "";
+    const formData = new FormData();
+    formData.append("files", file);
+
+    const response = await apiFetch(BASE_URL_UPLOAD_GAMBAR, {
+        method: "POST",
+        body: formData
+    });
+
+    if (!response.ok) {
+        let pesan = `Gagal upload gambar (${response.status})`;
+        try {
+            const err = await response.json();
+            if (err?.message) pesan = err.message;
+        } catch (_) {
+            // respons bukan JSON, pakai pesan default
+        }
+        throw new Error(pesan);
     }
 
-    const formData =
-        new FormData();
+    const result = await response.json();
+    const path = result?.[0]?.path;
+    if (!path) throw new Error("Respons upload tidak berisi path");
 
-    formData.append(
-        "files",
-        selectedWebpFile
-    );
-
-    const response =
-        await apiFetch(
-            BASE_URL_UPLOAD_GAMBAR,
-            {
-                method: "POST",
-                body: formData
-            }
-        );
-
-    if(!response.ok){
-        throw new Error(
-            "Gagal upload gambar"
-        );
-    }
-
-    const result =
-        await response.json();
-
-    return result[0]?.path ?? "";
+    return path;
 }
 async function hapusDataPengguna(id){
 
@@ -633,7 +534,7 @@ async function hapusDataPengguna(id){
 
         if (await gagalHapus(response)) return;
 
-        await loadTablePengguna(true);
+        muatUlangTabelPengguna(false);
         showToast("Data Berhasil Dihapus!!", "success")
     } catch (e){
         showToast(e.message, "error");
@@ -661,110 +562,7 @@ function konfirmasiHapusPengguna(id){
     });
 }
 
-// GAMBAR
-function setDefaultGambarPengguna(){
-
-    const img =
-        document.getElementById(
-            "popup-data-pengguna-preview-image"
-        );
-
-    if(!img) return;
-
-    img.src =
-        img.getAttribute("src")
-        || noImagePerson;
-
-    img.onerror = () => {
-        img.src = noImagePerson;
-    };
-}
-function cariGambar() {
-    const input = getEl("popup-data-pengguna-file-input");
-    input.value = ""; // 🔥 penting biar event selalu trigger
-    input.click();
-}
-async function handlePreviewGambar(event) {
-
-    const file = event.target.files[0];
-
-    if (!file) return;
-
-    if (!file.type.startsWith("image/")) {
-
-        showToast(
-            "File harus berupa gambar",
-            "warning"
-        );
-
-        event.target.value = "";
-        return;
-    }
-
-    try {
-
-        await showLoading("Memuat Gambar...");
-
-        const webpFile =
-            await convertToWebp(
-                file,
-                2048,
-                0.8
-            );
-
-        selectedWebpFile =
-            webpFile;
-
-        const previewImage =
-            getEl(
-                "popup-data-pengguna-preview-image"
-            );
-
-        previewImage.onload = () => {
-            hideLoading();
-        };
-
-        previewImage.src =
-            URL.createObjectURL(
-                webpFile
-            );
-
-        const ukuranAwal =
-            (file.size / 1024 / 1024)
-                .toFixed(2);
-
-        const ukuranWebp =
-            (
-                webpFile.size /
-                1024 /
-                1024
-            ).toFixed(2);
-
-    } catch(error){
-
-        hideLoading();
-
-        showToast(
-            "Gagal memproses gambar",
-            "error"
-        );
-
-        console.error(error);
-    }
-}
-
-function isGambarBerubah(){
-
-    const fileInput =
-        getEl(
-            "popup-data-pengguna-file-input"
-        );
-
-    return fileInput.files.length > 0;
-}
-
-
 window.initDataPengguna = initDataPengguna;
-window.sortTablePengguna = sortTablePengguna;
 window.showPopupDataPengguna = showPopupDataPengguna;
 window.konfirmasiHapusPengguna = konfirmasiHapusPengguna;
+window.destroyDataPengguna = destroyDataPengguna;
