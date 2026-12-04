@@ -83,7 +83,8 @@ async function initDataPengguna() {
     gambarPengguna = buatPickerGambar({
         idGambar: "popup-data-pengguna-gambar",
         idFileInput: "popup-data-pengguna-file-input",
-        gambarKosong: noImagePerson
+        gambarKosong: noImagePerson,
+        pelepas:pelepasPengguna
     });
 }
 

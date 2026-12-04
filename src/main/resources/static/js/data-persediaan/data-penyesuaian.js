@@ -61,7 +61,7 @@ async function initDataPenyesuaian() {
     await initPopupHapus();
     await initPopupLihatGambar();
 
-    resetFilter();
+    resetFilterPenyesuaian();
 
     pasangTombolPenyesuaian();
     pasangPencarianPenyesuaian();
@@ -140,7 +140,7 @@ function pasangFilterTanggalPenyesuaian() {
 
     pembersihPenyesuaian.push(() => { picker?.destroy(); picker = null; });
 }
-function resetFilter(){
+function resetFilterPenyesuaian(){
     filterPenyesuaian.kata = "";
     filterPenyesuaian.awal = null;
     filterPenyesuaian.akhir = null;
@@ -148,7 +148,7 @@ function resetFilter(){
     picker?.clear(false);
 }
 function refreshHalamanPenyesuaian() {
-    resetFilter();
+    resetFilterPenyesuaian();
 
     const txtCari = getEl("txt-cari-data-penyesuaian");
     txtCari.value = "";

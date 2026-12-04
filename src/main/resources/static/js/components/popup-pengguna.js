@@ -1,4 +1,5 @@
 let gambarPengguna = null;
+const pelepasPengguna = buatPelepas();
 
 async function initPopupPengguna() {
 
@@ -26,7 +27,8 @@ async function initPopupPengguna() {
     gambarPengguna = buatPickerGambar({
         idGambar: "popup-pengguna-gambar",
         idFileInput: "popup-pengguna-file-input",
-        gambarKosong: noImagePerson
+        gambarKosong: noImagePerson,
+        pelepas: pelepasPengguna
     });
 
     getEl("tutup-popup-pengguna")

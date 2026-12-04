@@ -11,3 +11,16 @@ class BarangRusakResponse(
     val catatan: String,
     val pathGambar: String
 )
+
+data class TabelBarangRusakResponse(
+    val id: String,
+    val tanggal: Long,
+    val namaPengguna: String,
+    val namaBarang: String,
+    val jumlah: Long,
+)
+
+data class TabelBarangRusakPageResponse(
+    val content: List<TabelBarangRusakResponse>,
+    val page: PageInfo
+)

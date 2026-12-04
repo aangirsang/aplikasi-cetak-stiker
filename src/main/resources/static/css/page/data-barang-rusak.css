@@ -5,7 +5,7 @@
 
     width: 60rem;
 
-    height: 41rem;
+    height: 37rem;
 
     max-height: 90vh;
 
@@ -47,7 +47,7 @@
     display: flex;
     flex-direction: column;
 
-    height: 28rem;
+    height: 24rem;
 
     gap: 1rem;
     margin-top: 1rem;
@@ -62,27 +62,5 @@
     box-sizing: border-box;
 }
 
-.data-barang-rusak .image-box{
-    width: 100%;
-    height: 21rem; /* ukuran tetap */
-
-    background: red;
-
-    display: flex;
-    justify-content: center;
-    align-items: center;
-
-    overflow: hidden;
-
-    border-radius: var(--border-radius-2);
-    background: var(--color-white);
-
-    flex-shrink: 0; /* cegah mengecil */
-    cursor: pointer;
-}
-
-.data-barang-rusak .image-box img{
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
-}
+.data-barang-rusak .desain-item{ height: 21rem; }
+.data-barang-rusak .gambar-picker { height: 100%; }

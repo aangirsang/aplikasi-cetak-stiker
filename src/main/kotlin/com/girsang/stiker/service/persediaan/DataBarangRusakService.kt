@@ -3,11 +3,15 @@ package com.girsang.stiker.service.persediaan
 import com.girsang.stiker.config.JenisRiwayatStok
 import com.girsang.stiker.model.dto.request.BarangRusakRequest
 import com.girsang.stiker.model.dto.response.BarangRusakResponse
+import com.girsang.stiker.model.dto.response.PageInfo
+import com.girsang.stiker.model.dto.response.TabelBarangRusakPageResponse
 import com.girsang.stiker.model.entity.DataBarangRusak
 import com.girsang.stiker.model.mapper.DataBarangMapper
 import com.girsang.stiker.repository.DataBarangRepository
 import com.girsang.stiker.repository.DataBarangRusakRepository
 import com.girsang.stiker.repository.DataPenggunaRepository
+import org.springframework.data.domain.PageRequest
+import org.springframework.data.domain.Sort
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 
@@ -24,6 +28,32 @@ class DataBarangRusakService(
     @Transactional(readOnly = true)
     fun semuaBarangRusak(): List<BarangRusakResponse> =
         repoBarangRusak.findAll().map { mapper.toResponse(it) }
+
+    @Transactional(readOnly = true)
+    fun tabelBarangRusak(
+        awal: Long?,
+        akhir: Long?,
+        kata: String?,
+        sortParam: String?,          // baru
+        page: Int,
+        size: Int
+    ): TabelBarangRusakPageResponse {
+        val sort = buatSort(
+            sortParam,
+            SORT_BARANGRUSAK,
+            Sort.by(Sort.Direction.DESC, "tanggal")
+                .and(Sort.by(Sort.Direction.DESC, "id"))
+        )
+        val pageable = PageRequest.of(page.coerceAtLeast(0), size.coerceIn(1, 100), sort)
+        val kataBersih = kata?.trim()?.ifBlank { null }
+
+        val hasil = repoBarangRusak.findTabelBarangRusaks(awal, akhir, kataBersih, pageable)
+
+        return TabelBarangRusakPageResponse(
+            content = hasil.content,
+            page = PageInfo(hasil.size, hasil.number, hasil.totalElements, hasil.totalPages)
+        )
+    }
 
     @Transactional(readOnly = true)
     fun cariId(id: String): BarangRusakResponse {
@@ -107,4 +137,17 @@ class DataBarangRusakService(
         repoBarangRusak.deleteById(id)
     }
 
+    private fun buatSort(param: String?, peta: Map<String, String>, default: Sort): Sort {
+        val bagian = (param ?: "").split(",")
+        val path = peta[bagian.getOrNull(0)] ?: return default
+        val arah = if (bagian.getOrNull(1).equals("desc", true)) Sort.Direction.DESC else Sort.Direction.ASC
+        return Sort.by(arah, path).and(Sort.by(Sort.Direction.DESC, "id"))
+    }
+
+    private val SORT_BARANGRUSAK = mapOf(
+        "tanggal"       to "tanggal",
+        "namaPengguna"  to "dataPengguna.namaPengguna",
+        "namaBarang"    to "dataBarang.namaBarang",
+        "jumlah"        to "jumlah"
+    )
 }

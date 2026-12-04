@@ -2,6 +2,7 @@ package com.girsang.stiker.controller
 
 import com.girsang.stiker.model.dto.request.BarangRusakRequest
 import com.girsang.stiker.model.dto.response.BarangRusakResponse
+import com.girsang.stiker.model.dto.response.TabelBarangRusakPageResponse
 import com.girsang.stiker.service.persediaan.DataBarangRusakService
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
@@ -12,6 +13,7 @@ import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
+import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
 
 @RestController
@@ -23,6 +25,18 @@ class DataBarangRusakController(
     @GetMapping
     fun semuaBarangRusak(): ResponseEntity<List<BarangRusakResponse>> =
         ResponseEntity.ok(serviceBarangRusak.semuaBarangRusak())
+
+    @GetMapping("/data-tabel")
+    fun tabelBarangRusak(
+        @RequestParam(required = false) awal: Long?,
+        @RequestParam(required = false) akhir: Long?,
+        @RequestParam(required = false) kata: String?,
+        @RequestParam(required = false) sort: String?,
+        @RequestParam(defaultValue = "0") page: Int,
+        @RequestParam(defaultValue = "20") size: Int
+    ): TabelBarangRusakPageResponse {
+        return serviceBarangRusak.tabelBarangRusak(awal, akhir, kata, sort, page, size)
+    }
 
     @GetMapping("/{id}")
     fun cariId(

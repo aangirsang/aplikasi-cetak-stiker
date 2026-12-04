@@ -8,6 +8,9 @@
                         id="txt-cari-data-barang-rusak"
                         placeholder="Cari Data Barang Rusak">
             </label>
+            <button type="button" id="hapus-cari-data-barang-rusak" class="search-clear" aria-label="Hapus pencarian" hidden>
+                <span class="material-symbols-sharp">close</span>
+            </button>
         </div>
         <!-- RANGE TANGGAL -->
         <div class="date-range-box">
@@ -39,17 +42,19 @@
             <table class="tbl-data">
                 <thead>
                 <tr>
-                    <th onclick="sortTabelBarangRusak('tanggal')">Tanggal</th>
-                    <th onclick="sortTabelBarangRusak('namaPengguna')">User</th>
-                    <th onclick="sortTabelBarangRusak('namaBarang')">Nama Barang</th>
-                    <th onclick="sortTabelBarangRusak('jumlah')">Jumlah</th>
-                    <th onclick="sortTabelBarangRusak('catatan')">Catatan</th>
+                    <th data-urut='tanggal'>Tanggal</th>
+                    <th data-urut='namaPengguna'>User</th>
+                    <th data-urut='namaBarang'>Nama Barang</th>
+                    <th data-urut='stokSistem'>Jumlah</th>
                 </tr>
                 </thead>
                 <tbody id="tbl-body-data-barang-rusak"></tbody>
             </table>
         </div>
-        <div id="pagination" class="pagination"></div>
+        <div id="pagination-bar" class="pagination-bar">
+            <div id="pagination" class="pagination"></div>
+            <div id="barang-rusak-count" class="pagination-info pagination-right">Total cetak: 0</div>
+        </div>
     </div>
 
     <!--POPUP BARANG RUSAK -->
@@ -94,7 +99,7 @@
                             <textarea
                                     id="popup-barang-rusak-catatan"
                                     placeholder=" "
-                                    rows="5"></textarea>
+                                    rows="7"></textarea>
 
                             <label for="popup-barang-rusak-catatan">
                                 Keterangan
@@ -102,17 +107,19 @@
                         </div>
                     </div>
                     <div class="content-popup-barang-rusak-bawah-kanan">
-                        <!-- Preview -->
-                        <div class="image-box">
-                            <img id="popup-barang-rusak-preview-image" alt="Foto Penyesuaian">
-                        </div>
-
-                        <!-- Tombol Cari -->
-                        <button type="button" id="btn-popup-barang-rusak-cari-gambar">Cari Gambar</button>
-
-                        <!-- Input File -->
-                        <div class="input-file">
-                            <input type="file" id="popup-barang-rusak-file-input" accept="image/*" hidden>
+                        <div class="desain-item">
+                            <div class="gambar-picker">
+                                <img data-gambar-aksi="lihat" id="popup-barang-rusak-preview-image">
+                                <button type="button" class="menu-btn" data-gambar-aksi="menu">
+                                    <span class="material-symbols-sharp">more_vert</span>
+                                </button>
+                                <div class="dropdown-menu">
+                                    <button type="button" data-gambar-aksi="pilih">Pilih Gambar</button>
+                                    <button type="button" data-gambar-aksi="lihat">Lihat Gambar</button>
+                                    <button type="button" data-gambar-aksi="hapus">Hapus Gambar</button>
+                                </div>
+                                <input type="file" id="popup-barang-rusak-file-input" accept="image/*" hidden>
+                            </div>
                         </div>
                     </div>
                 </div>
