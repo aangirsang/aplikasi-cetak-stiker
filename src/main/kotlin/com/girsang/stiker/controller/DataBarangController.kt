@@ -1,8 +1,11 @@
 package com.girsang.stiker.controller
 
 import com.girsang.stiker.model.dto.response.RiwayatStokResponse
+import com.girsang.stiker.model.dto.response.TabelBarangPageResponse
+import com.girsang.stiker.model.dto.response.TabelRiwayatPageResponse
 import com.girsang.stiker.model.entity.DataBarang
 import com.girsang.stiker.service.persediaan.DataBarangService
+import com.girsang.stiker.service.persediaan.StokService
 import jakarta.validation.Valid
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.DeleteMapping
@@ -12,16 +15,28 @@ import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
+import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
 
 @RestController
 @RequestMapping("/api/data-barang")
 class DataBarangController (
-    private val dataBarangService: DataBarangService
+    private val dataBarangService: DataBarangService,
+    private val riwayatService: StokService
 ){
     @GetMapping
     fun semuaDataBarang(): ResponseEntity<List<DataBarang>> =
         ResponseEntity.ok(dataBarangService.semuaBarang())
+
+    @GetMapping("/data-tabel")
+    fun tabelBarang(
+        @RequestParam(required = false) kata: String?,
+        @RequestParam(required = false) sort: String?,
+        @RequestParam(defaultValue = "0") page: Int,
+        @RequestParam(defaultValue = "20") size: Int
+    ): TabelBarangPageResponse {
+        return dataBarangService.tabelBarang(kata, sort, page, size)
+    }
 
     @GetMapping("/{id}")
     fun cariIdBarang (@PathVariable id: String): ResponseEntity<DataBarang> =
@@ -72,5 +87,16 @@ class DataBarangController (
     fun daftarRiwayatBarang(@PathVariable id:String): ResponseEntity<List<RiwayatStokResponse>> =
         ResponseEntity.ok(dataBarangService.riwayatBarang(id))
 
+    @GetMapping("/riwayat-stok/data-tabel")
+    fun tabelRiwayat(
+        @RequestParam(required = false) awal: Long?,
+        @RequestParam(required = false) akhir: Long?,
+        @RequestParam(required = false) kata: String?,
+        @RequestParam(required = false) sort: String?,
+        @RequestParam(defaultValue = "0") page: Int,
+        @RequestParam(defaultValue = "20") size: Int
+    ): TabelRiwayatPageResponse {
+        return riwayatService.tabelRiwayat(awal, akhir, kata, sort, page, size)
+    }
 
 }

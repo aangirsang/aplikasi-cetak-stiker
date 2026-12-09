@@ -147,6 +147,15 @@ async function destroyCurrentPage() {
     if (typeof destroyDataPenyesuaian === "function")
         destroyDataPenyesuaian();
 
+    if (typeof destroyDataBarangRusak === "function")
+        destroyDataBarangRusak();
+
+    if (typeof destroyDataBarang === "function")
+        destroyDataBarang();
+
+    if (typeof destroyDataRiwayat === "function")
+        destroyDataRiwayat();
+
     if (typeof destroyDataStiker === "function")
         await destroyDataStiker();
 

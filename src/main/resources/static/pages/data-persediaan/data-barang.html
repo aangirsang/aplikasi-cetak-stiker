@@ -5,6 +5,9 @@
             <label>
                 <input type="text" id="txt-cari-data-barang" placeholder="Cari Data Barang">
             </label>
+            <button type="button" id="hapus-cari-data-barang" class="search-clear" aria-label="Hapus pencarian" hidden>
+                <span class="material-symbols-sharp">close</span>
+            </button>
         </div>
         <div class="search-bar-buttons">
             <button class="add-btn" id="btn-refresh-data-barang">
@@ -25,14 +28,17 @@
             <table class="tbl-data">
                 <thead>
                 <tr>
-                    <th onclick="sortTabelBarang('namaBarang')">Nama Barang</th>
-                    <th onclick="sortTabelBarang('stokBarang')">Stok Barang</th>
+                    <th data-urut='namaBarang'>Nama Barang</th>
+                    <th data-urut='stokBarang'>Stok Barang</th>
                 </tr>
                 </thead>
                 <tbody id="tbl-body-data-barang"></tbody>
             </table>
         </div>
-        <div id="pagination" class="pagination"></div>
+        <div id="pagination-bar" class="pagination-bar">
+            <div id="pagination" class="pagination"></div>
+            <div id="barang-count" class="pagination-info pagination-right">Total cetak: 0</div>
+        </div>
     </div>
 
     <!-- POPUP -->

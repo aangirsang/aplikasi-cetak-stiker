@@ -1,160 +1,161 @@
-let currentPageBarang = 1;
-let cariDataBarang = "";
-const rowsPerPageBarang = 15;
-
-let sortFieldDataBarang = "namaBarang";
-let sortDirectionBarang = "asc";
-
 let dataBarang = [];
 let selectedBarang = null;
 
 let isEditModeBarang = false;
 
+const pelepasBarang = buatPelepas();
+const filterBarang = { kata: "" }
+const pembersihBarang = [];
+
+const tabelBarang = buatViewTabel({
+    key:      "barang",
+    tbodyId:  "tbl-body-data-barang",
+    endpoint: `${BASE_URL_BARANG}/data-tabel`,
+    label:    "barang",
+    kolom:    2,
+    filter:   filterBarang,
+    sortDefault: { field: "namaBarang", arah: "asc" },   // samakan dengan default backend
+    idTotal:  "barang-count",                           // samakan dengan id elemen total di HTML
+
+    htmlBaris: item => `
+        <tr class="barang-row">
+            <td>${escHtml(item.namaBarang)}</td>
+            <td>${escHtml(item.stokBarang)}</td>
+            <td>
+                <div class="actions">
+                    <button type="button" data-aksi="edit" data-id="${escHtml(item.id)}">
+                        <span class="material-symbols-sharp">edit</span>
+                    </button>
+                    <button type="button" data-aksi="hapus" data-id="${escHtml(item.id)}">
+                        <span class="material-symbols-sharp">delete</span>
+                    </button>
+                </div>
+            </td>
+        </tr>`,
+
+    download: {
+        nama: "Data_Barang",
+        header: ["No", "Nama Barang", "Stok"],
+        baris : (r, i) => [i + 1, csvTeks(r.namaBarang), r.stokBarang]
+    }
+});
 
 async function initDataBarang() {
-    await loadTabelDataBarang(true);
+
+    await initTabelBarang();
     await initPopupLoading();
     await initPopupHapus();
-    bersihDataBarang();
 
-    getEl("btn-refresh-data-barang").addEventListener(
-        "click", () => loadTabelDataBarang(true));
-    getEl("btn-tambah-data-barang").addEventListener(
-        "click", () => showPopupBarang());
-    getEl("btn-download-data-barang").addEventListener(
-        "click", () => downloadDataBarang());
-    getEl("btn-batal-data-barang").addEventListener(
-        "click", closePopupBarang);
-    getEl("btn-simpan-data-barang").addEventListener(
-        "click", () => simpanDataBarang());
+    resetFilterBarang();
 
-    getEl("txt-cari-data-barang").addEventListener("input", async function(){
-        cariDataBarang = this.value.trim().toLowerCase();
-        currentPageBarang = 1;
-        await loadTabelDataBarang();
-    });
-
+    pasangTombolBarang();
+    pasangPencarianBarang();
 }
 function bersihDataBarang(){
 
     getEl("popup-data-barang-input").value = ""
     getEl("popup-data-barang-input").focus()
 }
+function pasangTombolBarang() {
+    pasangBarang(
+        "btn-refresh-data-barang",  "click", () => refreshHalamanBarang()
+    )
+    pasangBarang(
+        "btn-tambah-data-barang",  "click", () => showPopupBarang()
+    )
+    pasangBarang(
+        "btn-download-data-barang", "click", () => downloadDataBarang()
+    )
+    pasangBarang(
+        "btn-batal-data-barang", "click", () =>  closePopupBarang()
+    )
+    pasangBarang(
+        "btn-simpan-data-barang", "click", () => simpanDataBarang()
+    )
+}
+function pasangBarang(target, jenis, fn) {
+    const el = typeof target === "string" ? getEl(target) : target;
+    if (!el) return;
+    el.addEventListener(jenis, fn);
+    pembersihBarang.push(() => el.removeEventListener(jenis, fn));
+}
+function pasangPencarianBarang() {
+    const input = getEl("txt-cari-data-barang");
+    const tombol = getEl("hapus-cari-data-barang");
+
+    const cari = debounce(() => {
+        filterBarang.kata = input.value.trim();
+        tabelBarang.load();
+    });
+
+    pasangBarang(input, "input", () => {tombol.hidden = input.value === ""; });
+    pasangBarang(input, "input", cari);
+    pasangBarang(tombol, "click", () => {
+        input.value = "";
+        input.dispatchEvent(new Event("input"));
+        input.focus();
+    });
+
+    input.focus();
+}
+function refreshHalamanBarang() {
+    resetFilterBarang();
+    const txtCari = getEl("txt-cari-data-barang");
+    txtCari.value = "";
+    txtCari.focus();
+    muatUlangTabelBarang(true);
+}
+function resetFilterBarang() {
+    filterBarang.kata = "";
+}
 
 // LOAD TABEL
-async function loadTabelDataBarang(reload = false) {
-    try {
-        if(reload) {
-            dataBarang = await fetchDataBarang();
-            cariDataBarang = "";
-            const cari = getEl("txt-cari-data-barang")
-            cari.value = "";
-            cari.focus();
-        }
+async function initTabelBarang() {
+    destroyTabelBarang();
+    filterBarang.kata = "";
 
-        const filtered = getFilterDataBarang();
-        const sorted = getSortedDataBarang(filtered);
-        const paginated = getPaginatedData(sorted, currentPageBarang, rowsPerPageBarang)
-
-        renderTabelDataBarang(paginated);
-        loadPagination("pagination", filtered.length, currentPageBarang, rowsPerPageBarang, changePageBarang);
-    } catch(error){
-        showToast(error, "error")
-        dataUmkm = [];
-    }
-
-}
-async function fetchDataBarang(){
-    const response = await apiFetch(BASE_URL_BARANG);
-
-    if(!response.ok) {
-        throw new Error ("Gagal mengambil data!!")
-    }
-
-    return await response.json();
-}
-function getFilterDataBarang(){
-    return dataBarang.filter(barang => {
-        const semuaData = `
-        ${barang.namaBarang}
-        ${barang.stokBarang}
-        `.toLowerCase();
-
-        return semuaData.includes(cariDataBarang);
-    })
-}
-function getSortedDataBarang(data){
-    return [...data].sort((a, b) => {
-        let valueA = a[sortFieldDataBarang];
-        let valueB = b[sortFieldDataBarang];
-
-        if(typeof valueA === "string") {
-            const result =
-                valueA.localeCompare(valueB);
-
-            return sortDirectionBarang === "asc"
-                ? result
-                : -result;
-        }
-
-        const result = valueA - valueB;
-
-        return sortDirectionBarang === "asc" ? result : -result;
+    const tbody = getEl("tbl-body-data-barang");
+    pelepasBarang.pasang(tbody.closest(".tabel-page-card").querySelector("thead"), "click", e => {
+        const th = e.target.closest("th[data-urut]");
+        if (th) tabelBarang.urut(th.dataset.urut);
     });
-}
-function renderTabelDataBarang(data){
-    const tbody = getEl("tbl-body-data-barang")
 
-    tbody.innerHTML = data.map(item =>
-        createRowDataBarang(item)
-    ).join("");
-}
-function createRowDataBarang(data){
-    return `
-        <tr class="barang-row">
-            <td>${data.namaBarang}</td>
-            <td>${data.stokBarang}</td>
-            <td>
-                <div class="actions">
-                    <button
-                        onclick="showPopupBarang('${data.id}')">
-                        <span class="material-symbols-sharp">edit</span>
-                    </button>
+    pelepasBarang.pasang(tbody, "click", e => {
+        const tombol = e.target.closest("[data-aksi]");
+        if (!tombol) return;
 
-                    <button onclick="konfirmasiHapusBarang('${data.id}')">
-                        <span class="material-symbols-sharp">delete</span>
-                    </button>
-                </div>
-            </td>
-        </tr>
-    `;
-}
-async function changePageBarang(page){
-    currentPageBarang = page;
-    await loadTabelDataBarang();
-}
-async function sortTabelBarang(field) {
-    if(sortFieldDataBarang === field){
-        sortDirectionBarang = sortDirectionBarang === "asc" ? "desc" : "asc";
-    } else {
-        sortFieldDataBarang = field;
-        sortDirectionBarang = "asc";
-    }
+        const { aksi, id } = tombol.dataset;
+        if (aksi === "edit") showPopupBarang(id);
+        if (aksi === "hapus") konfirmasiHapusBarang(id);
+    });
 
-    await loadTabelDataBarang();
+    await tabelBarang.load();
+
+}
+function muatUlangTabelBarang(kembaliKeHalaman1 = false) {
+    return kembaliKeHalaman1 ? tabelBarang.load() : tabelBarang.reload();
+}
+function destroyTabelBarang() {
+    tabelBarang.destroy();
+    pelepasBarang.lepasSemua();
+}
+function destroyDataBarang() {
+    destroyTabelBarang();
 }
 
 // POPUP
-function showPopupBarang(id = null){
+async function showPopupBarang(id = null) {
     const popup = getEl("popup-data-barang")
     const popupTitle = getEl("popup-data-barang-title");
 
     bersihDataBarang();
 
-    if(id) {
-        const barang = dataBarang.find(
-            item => String(item.id) === String(id)
-        );
+    if (id) {
+
+        const response = await apiFetch(`${BASE_URL_BARANG}/${id}`)
+        if (!response.ok) showToast("Data barang tidak ditemukan!!", "error");
+
+        const barang = await response.json();
 
         popupTitle.textContent = "Edit Data Barang"
         getEl("popup-data-barang-input").value = barang.namaBarang ?? "";
@@ -210,6 +211,7 @@ async function simpanDataBarang() {
                 })
             });
             if(await gagalSimpan(response)) return;
+            muatUlangTabelBarang(false);
         } else {
             const response = await apiFetch(`${BASE_URL_BARANG}`, {
                 method: "POST",
@@ -221,11 +223,11 @@ async function simpanDataBarang() {
                 })
             });
             if(await gagalSimpan(response)) return;
+            muatUlangTabelBarang(true);
         }
 
         closePopupBarang();
         bersihDataBarang();
-        await loadTabelDataBarang(true);
 
         showToast("Data Barang berhasil disimpan..", "success");
     } catch (e) {
@@ -251,7 +253,7 @@ async function hapusDataBarang(id) {
         });
         if (await gagalHapus(response)) return;
 
-        await loadTabelDataBarang(true);
+        muatUlangTabelBarang(false);
         showToast("Data Barang berhasil dihapus!!", "success");
     } catch (e){
         showToast(e.message, "error");
@@ -261,40 +263,64 @@ async function hapusDataBarang(id) {
 }
 
 // DOWNLOAD DATA
+async function ambilSemuaBarang() {
+    const UKURAN = 100;
+    const semua = [];
+    let page = 1;
+    let totalPages = 1;
+
+    do {
+        const response = await apiFetch(
+            `${tabelBarang.endpoint}?${bangunQueryFilter(page, UKURAN, tabelBarang.sort(), filterBarang)}`);
+        if (!response.ok) throw new Error("Gagal mengambil data untuk didownload!");
+
+        const hasil = bacaResponsePage(await response.json());
+        semua.push(...hasil.items);
+        totalPages = hasil.totalPages;
+        page++;
+    } while (page <= totalPages);
+
+    return semua;
+}
 async function downloadDataBarang() {
-    const data = await fetchDataBarang();
+    const { nama, header, baris } = tabelBarang.download;
+    await showLoading(`Download ${nama.replaceAll("_", " ")}..`);
 
-    const header = ["No", "Nama Barang", "Stok"];
+    try {
+        const data = await ambilSemuaBarang();   // di downloadDataPembelian
+        if (!data.length) {
+            showToast("Tidak ada data untuk didownload", "error");
+            return;
+        }
 
-    const rows = data.map((item, index) => [
-        index + 1,
-        item.namaBarang,
-        item.stokBarang
-    ]);
+        const csv = [
+            header,
+            ...data.map(baris),
+            [],
+            [`Didownload pada tanggal: ${formatTanggal(new Date())}`]
+        ]
+            .map(row => row.join(PEMISAH_CSV))
+            .join("\n");
 
-    const csv = [
-        header,
-        ...rows
-    ]
-        .map(row => row.join("|"))
-        .join("\n");
+        // Nama file ikut rentang tanggal filter bila ada
+        let namaFile = nama;
 
-    const blob = new Blob(
-        ["\uFEFF" + csv],
-        {type: "text/csv;charset=utf-8;"}
-    );
-
-    const url = URL.createObjectURL(blob);
-
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "Data_Barang.csv";
-    a.click();
-
-    URL.revokeObjectURL(url);
+        const url = URL.createObjectURL(
+            new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" }));
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `${namaFile}.csv`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (error) {
+        console.error(error);
+        showToast(error.message, "error");
+    } finally {
+        await hideLoading();
+    }
 }
 
 window.initDataBarang = initDataBarang;
 window.showPopupBarang = showPopupBarang;
 window.konfirmasiHapusBarang = konfirmasiHapusBarang;
-window.sortTabelBarang = sortTabelBarang;
+window.destroyDataBarang = destroyDataBarang;

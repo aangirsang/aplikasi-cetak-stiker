@@ -77,17 +77,17 @@ async function initDataPenyesuaian() {
 }
 function pasangTombolPenyesuaian() {
     pasangPenyesuaian(
-        "btn-refresh-data-penyesuaian",   "click", () => refreshHalamanPenyesuaian());
+        "btn-refresh-data-penyesuaian",         "click", () => refreshHalamanPenyesuaian());
     pasangPenyesuaian(
-        "btn-tambah-data-penyesuaian",   "click", () => showPopupDataPenyesuaian());
+        "btn-tambah-data-penyesuaian",          "click", () => showPopupDataPenyesuaian());
     pasangPenyesuaian(
-        "btn-download-data-penyesuaian",   "click", () => downloadDataPenyesuaian());
+        "btn-download-data-penyesuaian",        "click", () => downloadDataPenyesuaian());
     pasangPenyesuaian(
-        "btn-popup-data-penyesuaian-simpan",        "click", () => simpanDataPenyesuaian());
+        "btn-popup-data-penyesuaian-simpan",    "click", () => simpanDataPenyesuaian());
     pasangPenyesuaian(
-        "btn-popup-data-penyesuaian-batal",        "click", () => closePopupDataPenyesuaian());
+        "btn-popup-data-penyesuaian-batal",     "click", () => closePopupDataPenyesuaian());
     pasangPenyesuaian(
-        "popup-data-penyesuaian-stok-fisik", "input", () => hitungSelisih());
+        "popup-data-penyesuaian-stok-fisik",    "input", () => hitungSelisih());
 }
 function pasangPenyesuaian(target, jenis, fn) {
     const el = typeof target === "string" ? getEl(target) : target;
@@ -155,8 +155,6 @@ function refreshHalamanPenyesuaian() {
     txtCari.focus();
     muatUlangTabelPenyesuaian(true);
 }
-
-//INIT DAN DESTROY
 
 //NEW TABLE
 async function initTabelPenyesuaian() {

@@ -1,310 +1,210 @@
-let dataRiwayatStok = []
-
-let cariRiwayatStok = "";
-let tanggalAwalRiwayatStok = "";
-let tanggalAkhirRiwayatStok = "";
-let currentPageRiwayatStok = 1
-let rowsPerPageRiwayatStok = 15
-
 let pickerDownload = "";
 let tanggalAwalDownloadRiwayatStok = "";
 let tanggalAkhirDownloadRiwayatStok = "";
 
-let sortFieldRiwayatStok = "tanggal";
-let sortDirectionRiwayatStok = "desc";
+let pickerRiwayat = null;
+const filterRiwayat = { kata: "", awal: null, akhir: null };
+const pelepasRiwayat = buatPelepas();
+const pembersihRiwayat = [];
+
+const tabelRiwayat = buatViewTabel({
+    key:      "riwayat",
+    tbodyId:  "tbl-body-data-riwayat-stok",
+    endpoint: `${BASE_URL_RIWAYAT}/data-tabel`,
+    label:    "riwayat",
+    kolom:    6,
+    filter:   filterRiwayat,
+    sortDefault: { field: "tanggal", arah: "desc" },   // samakan dengan default backend
+    idTotal:  "riwayat-count",                           // samakan dengan id elemen total di HTML
+
+    htmlBaris: item => `
+        <tr class="riwayat-row">
+            <td>${formatTanggal(item.tanggal)}</td>
+            <td>${escHtml(item.namaBarang)}</td>
+            <td>${escHtml(item.jenis)}</td>
+            <td>${escHtml(item.saldoAwal)}</td>
+            <td>${escHtml(item.perubahan)}</td>
+            <td>${escHtml(item.saldoAkhir)}</td>
+        </tr>`,
+
+    download: {
+        nama: "Data_Riwayat",
+        header: ["No", "Tanggal", "Nama Barang","Jenis", "Saldo Awal", "Perubahan", "Saldo Akhir"],
+        baris : (r, i) => [i + 1, formatTanggalFile(r.tanggal), csvTeks(r.namaBarang), csvTeks(r.jenis),
+            r.saldoAwal, r.perubahan, r.saldoAkhir]
+    }
+});
 
 async function initDataRiwayatStok() {
 
+    await initTabelRiwayat();
     await initPopupLoading();
-    await loadTabelDataRiwayatStok(true);
 
-    getEl("txt-cari-data-riwayat-stok").addEventListener("input", async function(){
-        cariRiwayatStok = this.value.trim().toLowerCase();
-        currentPageRiwayatStok = 1;
-        //openedDetailStiker = null;
-        await loadTabelDataRiwayatStok();
-    });
+    resetFilterRiwayat();
 
-    getEl("btn-download-data-riwayat-stok"). addEventListener(
-        "click", showPopupDownloadRiwayatStok)
-
-    getEl("btn-popup-download-data-riwayat-stok-batal"). addEventListener(
-        "click", closePopupDownloadRiwayatStok)
-
-    getEl("btn-popup-download-data-riwayat-stok-download"). addEventListener(
-        "click", downloadDataRiwayatStok)
-
-    getEl("btn-refresh-data-riwayat-stok").addEventListener(
-        "click", async () => {
-            await loadTabelDataRiwayatStok(true);
-            picker.clear();
-        });
-
-    const picker = flatpickr("#cari-range-tanggal-data-riwayat-stok", {
-        locale: "id",
-        mode: "range",
-        dateFormat: "d F Y",
-        async onClose(selectedDates) {
-
-            if (selectedDates.length === 2) {
-                tanggalAwalRiwayatStok = selectedDates[0];
-                tanggalAkhirRiwayatStok = selectedDates[1];
-
-                currentPageRiwayatStok = 1;
-                await loadTabelDataRiwayatStok();
-            }
-        }
-    });
-
-    pickerDownload = flatpickr("#cari-range-tanggal-download-data-riwayat-stok", {
-        locale: "id",
-        mode: "range",
-        dateFormat: "d F Y",
-        async onClose(selectedDates) {
-
-            if (selectedDates.length === 2) {
-                tanggalAwalDownloadRiwayatStok = selectedDates[0];
-                tanggalAkhirDownloadRiwayatStok = selectedDates[1];
-            }
-        }
-    });
+    pasangTombolRiwayat();
+    pasangPencarianRiwayat();
+    pasangFilterTanggalRiwayat();
 }
+function resetFilterRiwayat() {
+    filterRiwayat.kata = "";
+    filterRiwayat.awal = null;
+    filterRiwayat.akhir = null;
 
+    pickerRiwayat?.clear(false);
+}
+function refreshHalamanRiwayat() {
+    resetFilterRiwayat();
+
+    const txtCari = getEl("txt-cari-data-riwayat-stok");
+    txtCari.value = "";
+    txtCari.focus();
+    muatUlangTabelRiwayat(true);
+}
+function pasangRiwayat(target, jenis, fn) {
+    const el = typeof target === "string" ? getEl(target) : target;
+    if (!el) return;
+    el.addEventListener(jenis, fn);
+    pembersihRiwayat.push(() => el.removeEventListener(jenis, fn));
+}
+function pasangTombolRiwayat() {
+    pasangRiwayat(
+        "btn-refresh-data-riwayat-stok", "click", refreshHalamanRiwayat
+    )
+    pasangRiwayat(
+        "btn-download-data-riwayat-stok", "click", downloadDataRiwayatStok
+    )
+}
+function pasangPencarianRiwayat() {
+    const input = getEl("txt-cari-data-riwayat-stok");
+    const tombolHapus = getEl("hapus-cari-data-riwayat");
+
+    const cari = debounce(() => {
+        filterRiwayat.kata = input.value.trim();
+        tabelRiwayat.load();
+    });
+
+    pasangRiwayat(input, "input", () => { tombolHapus.hidden = input.value === ""; });
+    pasangRiwayat(input, "input", cari);
+    pasangRiwayat(tombolHapus, "click", () => {
+        input.value = "";
+        input.dispatchEvent(new Event("input"));   // picu pencarian ulang
+        input.focus();
+    });
+
+    input.focus();
+}
+function pasangFilterTanggalRiwayat() {
+    pickerRiwayat = flatpickr("#cari-range-tanggal-data-riwayat-stok", {
+        locale: "id",
+        mode: "range",
+        dateFormat: "d F Y",
+
+        // Input dikosongkan manual
+        onChange(tanggal) {
+            if (tanggal.length === 0 && (filterRiwayat.awal || filterRiwayat.akhir)) {
+                filterRiwayat.awal = null;
+                filterRiwayat.akhir = null;
+                tabelRiwayat.load();
+            }
+        },
+
+        // Satu tanggal = rentang satu hari, dua tanggal = rentang penuh
+        onClose(tanggal) {
+            if (tanggal.length === 0) return;
+            filterRiwayat.awal = tanggal[0];
+            filterRiwayat.akhir = tanggal[1] ?? tanggal[0];
+            tabelRiwayat.load();
+        }
+    });
+
+    pembersihRiwayat.push(() => { pickerRiwayat?.destroy(); pickerRiwayat = null; });
+}
 // TABEL
-async function loadTabelDataRiwayatStok(reload = false) {
+async function initTabelRiwayat() {
+    destroyTabelRiwayat();
+    filterRiwayat.kata = "";
 
-    await showLoading("Memuat Data..");
-    try {
-        if(reload) {
-
-            getEl("txt-cari-data-riwayat-stok").value = "";
-            getEl("cari-range-tanggal-data-riwayat-stok").value = "";
-            cariRiwayatStok = ""
-            tanggalAwalRiwayatStok = "";
-            tanggalAkhirRiwayatStok = "";
-
-            dataRiwayatStok = await fetchDataRiwayatStok();
-        }
-
-        const filtered = await getFilterDataRiwayatStok();
-        const sorted = await getsortedDataRiwayatStok(filtered);
-        const paginated = getPaginatedData(sorted, currentPageRiwayatStok, rowsPerPageRiwayatStok)
-
-        renderTabelRiwayatStok(paginated);
-        loadPagination(
-            "pagination",
-            filtered.length,
-            currentPageRiwayatStok,
-            rowsPerPageRiwayatStok,
-            changePageRiwayatStok
-        );
-    } catch(error){
-        console.error(error);
-        showToast(error, "error")
-        dataRiwayatStok = [];
-    } finally {
-        hideLoading();
-    }
-}
-async function fetchDataRiwayatStok() {
-    const response = await apiFetch(BASE_URL_RIWAYAT);
-
-    if(!response.ok){
-        throw new Error("Gagal Memuat Data!!");
-    }
-
-    return await response.json();
-}
-function getFilterDataRiwayatStok() {
-    return dataRiwayatStok.filter(riwayatStok => {
-
-        const keyword = cariRiwayatStok;
-        const tanggal = formatTanggal(riwayatStok.tanggal).toLowerCase();
-
-        // =====================
-        // Filter tanggal
-        // =====================
-
-        const tanggalOrder = new Date(riwayatStok.tanggal);
-        tanggalOrder.setHours(0, 0, 0, 0);
-
-        let cocokTanggal = true;
-
-        if (tanggalAwalRiwayatStok || tanggalAkhirRiwayatStok) {
-
-            const awal = new Date(tanggalAwalRiwayatStok || tanggalAkhirRiwayatStok);
-            awal.setHours(0, 0, 0, 0);
-
-            const akhir = new Date(tanggalAkhirRiwayatStok || tanggalAwalRiwayatStok);
-            akhir.setHours(23, 59, 59, 999);
-
-            cocokTanggal =
-                tanggalOrder >= awal &&
-                tanggalOrder <= akhir;
-        }
-
-        // =====================
-        // Filter keyword
-        // =====================
-
-        const cocokKeyword =
-            riwayatStok.namaPengguna.toLowerCase().includes(keyword) ||
-            riwayatStok.namaBarang.toLowerCase().includes(keyword) ||
-            riwayatStok.jenis.toLowerCase().includes(keyword) ||
-            tanggal.includes(keyword) ||
-            riwayatStok.saldoAwal.toString().includes(keyword) ||
-            riwayatStok.perubahan.toString().includes(keyword) ||
-            riwayatStok.saldoAkhir.toString().includes(keyword)
-
-
-        return cocokKeyword && cocokTanggal;
-
-    });
-}
-function getsortedDataRiwayatStok(data) {
-    return [...data].sort((a, b) => {
-        let valueA = a[sortFieldRiwayatStok];
-        let valueB = b[sortFieldRiwayatStok];
-
-        if (sortFieldRiwayatStok === "tanggal") {
-            valueA = a.tanggal ?? ""
-            valueB = b.tanggal ?? ""
-        }
-
-        if(typeof valueA === "string"){
-            const result =
-                valueA.localeCompare(valueB);
-
-            return sortDirectionRiwayatStok === "asc"
-                ? result
-                : -result;
-        }
-
-        // number
-        const result = valueA - valueB;
-        return sortDirectionRiwayatStok === "asc" ? result : -result;
-    })
-}
-function renderTabelRiwayatStok(data) {
     const tbody = getEl("tbl-body-data-riwayat-stok");
-
-    tbody.innerHTML = data.map(item => {
-        return createTabelRiwayatStok(item);
-    }).join("");
-}
-function createTabelRiwayatStok(item) {
-    return `
-        <tr class="data-riwayat-row">
-            <td>${formatTanggal(item.tanggal)}</td>
-            <td>${item.namaPengguna}</td>
-            <td>${item.namaBarang}</td>
-            <td>${item.jenis}</td>
-            <td>${item.saldoAwal}</td>
-            <td>${item.perubahan}</td>
-            <td>${item.saldoAkhir}</td>
-        </tr>
-    `
-}
-async function changePageRiwayatStok(page){
-    currentPageRiwayatStok = page;
-    await loadTabelDataRiwayatStok();
-}
-async function sortTableRiwayatStok(field){
-    if(sortFieldRiwayatStok === field){
-        sortDirectionRiwayatStok = sortDirectionRiwayatStok === "asc" ? "desc" : "asc";
-    } else {
-        sortFieldRiwayatStok = field;
-        sortDirectionRiwayatStok = "asc";
-    }
-
-    await loadTabelDataRiwayatStok();
-}
-
-//DOWNLOAD DATA
-function showPopupDownloadRiwayatStok(){
-    const popup = getEl("popup-download-data-riwayat-stok");
-
-    pickerDownload.clear();
-    popup.classList.add("show");
-}
-function closePopupDownloadRiwayatStok(){
-    getEl("popup-download-data-riwayat-stok")
-        .classList.remove("show");
-}
-function getDataRiwayatStok(data, tanggalAwal, tanggalAkhir) {
-
-    let hasilFilter = data;
-
-    // Jika kedua tanggal dipilih, baru lakukan filter
-    if (tanggalAwal && tanggalAkhir) {
-
-        const awal = new Date(tanggalAwal);
-        awal.setHours(0, 0, 0, 0);
-
-        const akhir = new Date(tanggalAkhir);
-        akhir.setHours(23, 59, 59, 999);
-
-        hasilFilter = data.filter(item => {
-            const tanggal = new Date(item.tanggal);
-            return tanggal >= awal && tanggal <= akhir;
-        });
-    }
-
-    let csv = "\uFEFF";
-    csv += "No,Tanggal,Nama Barang,Jenis Perubahan,Stok Awal,Perubahan Stok,Stok Akhir,Keterangan\n";
-
-    hasilFilter.forEach((item, index) => {
-
-        csv += [
-            index + 1,
-            formatTanggalDownload(item.tanggal),
-            `"${item.namaBarang.replace(/"/g, '""')}"`,
-            item.jenis,
-            item.saldoAwal,
-            item.perubahan,
-            item.saldoAkhir,
-            item.keterangan
-        ].join("|");
-
-        csv += "\n";
+    pelepasRiwayat.pasang(tbody.closest(".tabel-page-card").querySelector("thead"), "click", e => {
+        const th = e.target.closest("th[data-urut]");
+        if (th) tabelRiwayat.urut(th.dataset.urut);
     });
 
-    const blob = new Blob(
-        [csv],
-        { type: "text/csv;charset=utf-8;" }
-    );
+    await tabelRiwayat.load();
+}
+function muatUlangTabelRiwayat(kembaliKeHalaman1 = false) {
+    return kembaliKeHalaman1 ? tabelRiwayat.load() : tabelRiwayat.reload();
+}
+function destroyTabelRiwayat() {
+    tabelRiwayat.destroy();
+    pelepasRiwayat.lepasSemua();
+}
+function destroyDataRiwayat() {
+    destroyTabelRiwayat();
+}
+//DOWNLOAD DATA
+async function ambilSemuaRiwayat() {
+    const UKURAN = 100;
+    const semua = [];
+    let page = 1;
+    let totalPages = 1;
 
-    const url = URL.createObjectURL(blob);
+    do {
+        const response = await apiFetch(
+            `${tabelRiwayat.endpoint}?${bangunQueryFilter(page, UKURAN, tabelRiwayat.sort(), filterRiwayat)}`);
+        if (!response.ok) throw new Error("Gagal mengambil data untuk didownload!");
 
-    const a = document.createElement("a");
-    a.href = url;
+        const hasil = bacaResponsePage(await response.json());
+        semua.push(...hasil.items);
+        totalPages = hasil.totalPages;
+        page++;
+    } while (page <= totalPages);
 
-    // Nama file
-    const namaFile = "Data_Riwayat_Stok"
-    if (tanggalAwal && tanggalAkhir) {
-        a.download = `${namaFile}_${formatTanggalFile(tanggalAwal)}_${formatTanggalFile(tanggalAkhir)}.csv`;
-    } else {
-        a.download = `${namaFile}_Semua.csv`;
-    }
-
-    a.click();
-
-    URL.revokeObjectURL(url);
+    return semua;
 }
 async function downloadDataRiwayatStok(){
-    await showLoading("Download Data Riwayat Stok...");
-    try {
-        const data = await fetchDataRiwayatStok()
+    const { nama, header, baris } = tabelRiwayat.download;
+    await showLoading(`Download ${nama.replaceAll("_", " ")}..`);
 
-        getDataRiwayatStok(data, tanggalAwalDownloadRiwayatStok, tanggalAkhirDownloadRiwayatStok)
-        closePopupDownloadRiwayatStok();
-    } catch (e){
-        showToast(e.message, "error");
+    try {
+        const data = await ambilSemuaRiwayat();   // di downloadDataPembelian
+        if (!data.length) {
+            showToast("Tidak ada data untuk didownload", "error");
+            return;
+        }
+
+        const csv = [
+            header,
+            ...data.map(baris),
+            [],
+            [`Didownload pada tanggal: ${formatTanggal(new Date())}`]
+        ]
+            .map(row => row.join(PEMISAH_CSV))
+            .join("\n");
+
+        // Nama file ikut rentang tanggal filter bila ada
+        let namaFile = nama;
+        if (filterRiwayat.awal || filterRiwayat.akhir) {
+            const awal  = formatTanggalFile(filterRiwayat.awal  || filterRiwayat.akhir);
+            const akhir = formatTanggalFile(filterRiwayat.akhir || filterRiwayat.awal);
+            namaFile += `_${awal}_${akhir}`;
+        }
+
+        const url = URL.createObjectURL(
+            new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" }));
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `${namaFile}.csv`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (error) {
+        console.error(error);
+        showToast(error.message, "error");
     } finally {
-        hideLoading();
+        await hideLoading();
     }
 }
 
 window.initDataRiwayatStok = initDataRiwayatStok;
-window.sortTableRiwayatStok = sortTableRiwayatStok;
-window.changePageRiwayatStok = changePageRiwayatStok;
+window.destroyDataRiwayat = destroyDataRiwayat;
