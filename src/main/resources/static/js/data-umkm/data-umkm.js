@@ -1,7 +1,5 @@
 
-let currentPageUmkm = 1;
 let cariDataUmkm = "";
-let rowsPerPageUmkm = 12;
 
 let sortFieldDataUmkm = "";
 let sortDirectionUmkm = "";
@@ -12,268 +10,259 @@ let selectedUmkm = null;
 let selectedKategori = null;
 
 let isEditModeUmkm = false;
-let openedDetailUmkmId = null;
+
+let detailUmkmTerbuka = null;
+const cacheRincianUmkm = new Map();
+
+const pembersihUmkm = [];
+const filterUmkm = { kata: "" };
+const pelepasUmkm = buatPelepas();
+
+const tabelUmkm = buatViewTabel({
+    key:      "data-umkm",
+    tbodyId:  "tbl-body-data-umkm",
+    endpoint: `${BASE_URL_UMKM}/data-tabel`,
+    label:    "UMKM",
+    kolom:    5,
+    filter:   filterUmkm,
+    sortDefault: { field: "namaUsaha", arah: "asc" },
+    idTotal: "umkm-count",
+    htmlBaris:     htmlBarisUmkm,
+    setelahRender: setelahRenderUmkm,
+    download: {
+        nama:   "Data_UMKM",
+        header: ["No", "Tanggal", "Nama Pengguna", "Sub Total"],
+        baris:  (r, i) => [i + 1, csvTeks(r.namaUsaha), csvTeks(r.namaPemilik), csvTeks(r.noTelpon), csvTeks(r.kategori)]
+    }
+});
+
+const cariBarisUmkm  = id => document.querySelector(`.umkm-row[data-id="${CSS.escape(id)}"]`);
+const cariDetailUmkm = id => document.querySelector(`.detail-table[data-id="${CSS.escape(id)}"]`);
+
+
 
 async function initDataUmkm(){
-    dataUmkm = null;
-    bersihPopupDataUmkm();
 
-    await loadTableDataUmkm(true);
+    await initTabelUmkm();
     await initCustomSelectKategori();
     await initPopupHapus();
     await initPopupLoading();
 
-    pasangResizeTabel("tbl-body-data-umkm", {
-        siap:        () => !!dataUmkm,
-        rowsSaatIni: () => rowsPerPageUmkm,
-        render:      () => renderHalamanUmkm()
+    resetFilterUmkm();
+
+    pasangTombolUmkm();
+    pasangPencarianUmkm();
+}
+function resetFilterUmkm() {
+    filterUmkm.kata = "";
+}
+function pasangUmkm(target, jenis, fn){
+    const el = typeof target === "string" ? getEl(target) : target;
+    if (!el) return;
+    el.addEventListener(jenis, fn);
+    pembersihUmkm.push(() => el.removeEventListener(jenis, fn));
+}
+function pasangTombolUmkm() {
+    pasangUmkm(
+        "btn-refresh-data-umkm", "click", refreshHalamanUmkm
+    )
+    pasangUmkm(
+        "btn-tambah-data-umkm", "click", () => showPopupUmkm()
+    );
+    pasangUmkm(
+        "btn-download-data-umkm", "click", downloadDataUmkm
+    )
+    pasangUmkm(
+        "btn-batal-umkm", "click", closePopupUmkm
+    )
+    pasangUmkm(
+        "btn-simpan-umkm", "click", simpanDataUmkm
+    )
+}
+function pasangPencarianUmkm() {
+    const input = getEl("txt-cari-data-umkm");
+    const tombolHapus = getEl("hapus-cari-data-Umkm");
+
+    const cari = debounce(() => {
+        filterUmkm.kata = input.value.trim();
+        tabelUmkm.load();
     });
 
-    getEl("btn-refresh-data-umkm").addEventListener(
-        "click", () => {
-            loadTableDataUmkm(true);
-            tombolHapusCari.hidden;
-        });
-    getEl("btn-tambah-data-umkm").addEventListener(
-        "click", () => showPopupUmkm());
-    getEl("btn-download-data-umkm").addEventListener(
-        "click", () => downloadDataUmkm());
-    getEl("btn-batal-umkm").addEventListener(
-        "click", closePopupUmkm);
-    getEl("btn-simpan-umkm").addEventListener(
-        "click", () => simpanDataUmkm());
-
-    getEl("txt-cari-data-umkm").addEventListener("input", async function(){
-        cariDataUmkm = this.value.trim().toLowerCase();
-        currentPageUmkm = 1;
-        openedDetailUmkmId = null;
-        await loadTableDataUmkm();
+    pasangUmkm(input, "input", () => { tombolHapus.hidden = input.value === ""; });
+    pasangUmkm(input, "input", cari);
+    pasangUmkm(tombolHapus, "click", () => {
+        input.value = "";
+        input.dispatchEvent(new Event("input"));   // picu pencarian ulang
+        input.focus();
     });
 
-    // Hapus Pencarian
-    const inputCariUmkm = getEl("txt-cari-data-umkm");
-    const tombolHapusCari = getEl("hapus-cari-data-Umkm");
-
-    function updateTombolHapusCari() {
-        tombolHapusCari.hidden = inputCariUmkm.value === "";
-    }
-
-    inputCariUmkm.addEventListener("input", updateTombolHapusCari);
-
-    tombolHapusCari.addEventListener("click", () => {
-        inputCariUmkm.value = "";
-        inputCariUmkm.dispatchEvent(new Event("input", { bubbles: true })); // picu pencarian ulang
-        inputCariUmkm.focus();
-    });
-
-    document.removeEventListener("click", closeDetailUmkmOutside);
-    document.addEventListener("click", closeDetailUmkmOutside);
+    input.focus();
 }
 
+//Tabel Umkm
+async function initTabelUmkm() {
+    destroyTabelUmkm();
+    filterUmkm.kata = "";
 
-function renderHalamanUmkm(ukurUlang = true) {
-    if (!getEl("tbl-body-data-umkm")) return; // halaman sudah ditinggalkan
-
-    const filtered = getFilterDataUmkm();
-    const sorted   = getSortedDataUmkm(filtered);
-
-    rowsPerPageUmkm = hitungRowsPerPage("tbl-body-data-umkm");
-
-    // jaga agar halaman tidak melebihi total halaman
-    const totalPages = Math.max(1, Math.ceil(filtered.length / rowsPerPageUmkm));
-    if (currentPageUmkm > totalPages) currentPageUmkm = totalPages;
-
-    const paginated = getPaginatedData(sorted, currentPageUmkm, rowsPerPageUmkm);
-
-    renderTableUmkm(paginated);
-    loadPagination("pagination", filtered.length, currentPageUmkm, rowsPerPageUmkm, changePageUmkm);
-
-    // baris asli sudah ada, cek apakah ukurannya beda dari perkiraan
-    if (ukurUlang && hitungRowsPerPage("tbl-body-data-umkm") !== rowsPerPageUmkm) {
-        renderHalamanUmkm(false);
-    }
-}
-
-// TABEL DATA UMKM
-async function loadTableDataUmkm(reload = false){
-    try {
-        if(reload){
-            dataUmkm = await fetchDataUmkm();
-
-            dataUmkm.sort((a, b) => {
-                if (a.status !== b.status) return b.status - a.status;
-                return a.namaPemilik.localeCompare(b.namaPemilik, "id", { sensitivity: "base" });
-            });
-
-            cariDataUmkm = "";
-
-            const cari = getEl("txt-cari-data-umkm");
-            cari.value = "";
-            cari.focus();
-        }
-
-        renderHalamanUmkm();
-
-    } catch(error){
-        showToast(error.message, "error"); // pakai .message, bukan objek error
-        dataUmkm = [];
-    }
-}
-async function fetchDataUmkm(){
-    const response = await apiFetch(BASE_URL_UMKM);
-
-    if(!response.ok) {
-        throw new Error ("Gagal mengambil data UMKM");
-    }
-
-    return await response.json();
-}
-function getFilterDataUmkm(){
-    return dataUmkm.filter(umkm => {
-       const semuaData = `
-            ${umkm.namaUsaha}
-            ${umkm.namaPemilik}
-            ${umkm.noTelpon}
-            ${umkm.alamat}
-            ${umkm.kategori}
-            ${umkm.status ? "aktif" : "non-aktif"}
-       `.toLowerCase();
-
-       return semuaData.includes(cariDataUmkm);
-    });
-}
-function getSortedDataUmkm(data){
-    return [...data].sort((a, b) => {
-        let valueA = a[sortFieldDataUmkm];
-        let valueB = b[sortFieldDataUmkm];
-
-        if(sortFieldDataUmkm === "kategori"){
-            valueA = a.dataKategori?.kategori ?? "";
-            valueB = b.dataKategori?.kategori ?? "";
-        }
-
-        if(typeof valueA === "boolean"){
-            valueA = valueA ? 1 : 0
-            valueB = valueB ? 1 : 0
-        }
-
-        if(typeof valueA === "string"){
-            const result =
-                valueA.localeCompare(valueB);
-
-            return sortDirectionUmkm === "asc"
-                ? result
-                : -result;
-        }
-
-        // number
-        const result = valueA - valueB;
-        return sortDirectionUmkm === "asc" ? result : -result;
-    })
-}
-function renderTableUmkm(data){
     const tbody = getEl("tbl-body-data-umkm");
-    if (!tbody) return;
+    pelepasUmkm.pasang(tbody.closest(".tabel-page-card").querySelector("thead"), "click", e => {
+        const th = e.target.closest("th[data-urut]");
+        if (th) tabelUmkm.urut(th.dataset.urut);
+    });
 
-    tbody.innerHTML = data.map(item => {
-        const isOpened = openedDetailUmkmId === item.id;
-        return createRowUmkm(item, isOpened);
-    }).join("");
+    pelepasUmkm.pasang(tbody, "click", e => {
+        const tombol = e.target.closest("[data-aksi]");
+        if (tombol) {
+            const { aksi, id } = tombol.dataset;
+            if (aksi === "edit")  showPopupUmkm(id);
+            if (aksi === "hapus") konfirmasiHapusUmkm(id);
+            return;
+        }
+
+        const baris = e.target.closest(".umkm-row");
+        if (baris) toggleDetailUmkm(baris.dataset.id);
+    });
+
+    pasangUmkm(document, "click", e => {
+        if (!e.target.closest(".umkm-row, .detail-table")) tutupDetailUmkm();
+    });
+
+    await tabelUmkm.load();
 }
-function createRowUmkm(item, isOpened){
-    return `
-        <tr 
-        class="umkm-row ${isOpened ? 'selected' : ''}"
-        onclick="event.stopPropagation(); toggleDetailUmkm('${item.id}')">
-            <td>${item.namaUsaha}</td>
-            <td>${item.namaPemilik}</td>
-            <td>${item.noTelpon}</td>
-            <td>${item.kategori}</td>
-            <td class="cell-panjang">${item.alamat}</td>
-            <td>${item.status ? "Aktif" : "Non-Aktif"}</td>
+function muatUlangTabelUmkm(kembaliKeHalaman1 = false) {
+    return kembaliKeHalaman1 ? tabelUmkm.load() : tabelUmkm.reload();
+}
+function refreshHalamanUmkm() {
+    resetFilterUmkm();
 
+    cacheRincianUmkm.clear();
+
+    const txtCari = getEl("txt-cari-data-umkm");
+    txtCari.value = "";
+    txtCari.focus();
+    muatUlangTabelUmkm(true);
+}
+function destroyTabelUmkm() {
+    tabelUmkm.destroy();
+    pelepasUmkm.lepasSemua();
+}
+function destroyDataUmkm() {
+    pembersihUmkm.splice(0).forEach(fn => fn());
+    destroyTabelUmkm();
+}
+
+
+function setDetailUmkmTampil(id, tampil) {
+    cariBarisUmkm(id)?.classList.toggle("selected", tampil);
+    cariDetailUmkm(id)?.classList.toggle("show", tampil);
+}
+function tutupDetailUmkm() {
+    if (detailUmkmTerbuka === null) return;
+    setDetailUmkmTampil(detailUmkmTerbuka, false);
+    detailUmkmTerbuka = null;
+}
+function toggleDetailUmkm(id) {
+    const sudahTerbuka = detailUmkmTerbuka === id;
+    tutupDetailUmkm();
+    if (sudahTerbuka) return;
+
+    detailUmkmTerbuka = id;
+    setDetailUmkmTampil(id, true);
+    muatRincianUmkm(id);
+
+    setTimeout(() => cariDetailUmkm(id)?.scrollIntoView({ behavior: "smooth", block: "nearest" }), 50);
+}
+function htmlBarisUmkm(item) {
+    const id = escHtml(item.id);
+    const buka = detailUmkmTerbuka === String(item.id);
+
+    return `
+         <tr class="umkm-row ${buka ? "selected" : ""}" data-id="${id}">
+            <td>${escHtml(item.namaUsaha)}</td>
+            <td>${escHtml(item.namaPemilik)}</td>
+            <td>${escHtml(item.noTelpon)}</td>
+            <td>${escHtml(item.kategori)}</td>
+            <td>${item.status ? "aktif" : "non-aktif"}</td>
             <td>
                 <div class="actions">
-                    <button
-                        onclick="showPopupUmkm('${item.id}')">
+                    <button type="button" data-aksi="edit" data-id="${id}">
                         <span class="material-symbols-sharp">edit</span>
                     </button>
-
-                    <button onclick="konfirmasiHapusUmkm('${item.id}')">
+                    <button type="button" data-aksi="hapus" data-id="${id}">
                         <span class="material-symbols-sharp">delete</span>
                     </button>
                 </div>
             </td>
         </tr>
-        
-        <!-- DETAIL -->
-        <tr class="detail-table ${isOpened ? 'show' : ''}">
-            <td colspan="7">
+        <tr class="detail-table ${buka ? "show" : ""}" data-id="${id}">
+            <td colspan="6">
                 <div class="detail-content">
-                    <table class="detail-horizontal-table">
-                        <thead>
-                            <tr>
-                                <th>Email</th>
-                                <th>Facebook</th>
-                                <th>Instagram</th>
-                                <th>WhatsApp</th>
-                                <th>Tanggal Registrasi</th>
-                                <th>Deskripsi</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr class="detail-row">
-                                <td>${item.email}</td>
-                                <td>${item.facebook}</td>
-                                <td>${item.instagram}</td>
-                                <td>${item.whatsapp}</td>
-                                <td>${item.tglRegistrasi
-                                    ? new Date(item.tglRegistrasi)
-                                    .toISOString().split("T")[0]
-                                    : ""}</td>
-                                <td class="cell-alamat">${item.deskripsi}</td>
-                            </tr>
-                        </tbody>
-                    </table>
+                    <div class="detail-inner">
+                        <div class="detail-scroll">
+                            <table class="detail-horizontal-table">
+                                <thead>
+                                    <tr>
+                                        <th>Email</th>
+                                        <th>Facebook</th>
+                                        <th>Instagram</th>
+                                        <th>Tiktok</th>
+                                        <th>Alamat</th>
+                                        <th>Tanggal Registrasi</th>
+                                    </tr>
+                                </thead>
+                                <tbody></tbody>
+                            </table>
+                        </div>
+                    </div>
                 </div>
             </td>
-        </tr>
-    `;
+        </tr>`;
 }
-async function changePageUmkm(page){
-    currentPageUmkm = page;
-    await loadTableDataUmkm();
-}
-async function sortTabelUmkm(field){
-    if(sortFieldDataUmkm === field){
-        sortDirectionUmkm = sortDirectionUmkm === "asc" ? "desc" : "asc";
+function setelahRenderUmkm(items) {
+    if (detailUmkmTerbuka && items.some(i => String(i.id) === detailUmkmTerbuka)) {
+        muatRincianUmkm(detailUmkmTerbuka);
     } else {
-        sortFieldDataUmkm = field;
-        sortDirectionUmkm = "asc";
+        detailUmkmTerbuka = null;
+    }
+}
+async function muatRincianUmkm(id) {
+    if (cacheRincianUmkm.has(id)) {
+        isiDetailUmkm(id, htmlRincianUmkm(cacheRincianUmkm.get(id)));
+        return;
     }
 
-    await loadTableDataUmkm();
+    isiDetailUmkm(id, `<tr><td colspan="6">Memuat...</td></tr>`);
+
+    try {
+        const response = await apiFetch(`${BASE_URL_UMKM}/data-tabel/${encodeURIComponent(id)}`);
+        if(!response.ok) throw new Error("Gagal memuat detail Umkm");
+
+        const data = await response.json();
+        cacheRincianUmkm.set(id, data);
+        isiDetailUmkm(id, htmlRincianUmkm(data));
+    } catch (error) {
+        console.error(error);
+        isiDetailUmkm(id, `<tr><td colspan="6">Gagal memuat detail</td></tr>`);
+        showToast(error.message, "error");
+    }
 }
-
-// TABEL DETAIL
-async function toggleDetailUmkm(id){
-    openedDetailUmkmId = openedDetailUmkmId === id ? null : id;
-
-    await loadTableDataUmkm();
-
-    setTimeout(() => {
-        document.querySelector(".detail-table.show")?.scrollIntoView({
-            behavior:"smooth",
-            block:"nearest"
-        });
-    }, 50);
+function isiDetailUmkm(id, htmlRincianUmkm) {
+    const tbody = cariDetailUmkm(id)?.querySelector("tbody");
+    if (tbody) tbody.innerHTML = htmlRincianUmkm;
 }
-async function closeDetailUmkmOutside(event){
-    if(event.target.closest(".umkm-row, .detail-table")) return;
-    if(openedDetailUmkmId === null) return;
+function htmlRincianUmkm(data) {
+    const list = Array.isArray(data) ? data : [data].filter(Boolean);
+    if (!list.length) return `<tr><td colspan="6">Tidak ada rincian</td></tr>`;
 
-    openedDetailUmkmId = null;
-    await loadTableDataUmkm();
+    return list.map(r => `
+        <tr>
+            <td>${escHtml(r.email)}</td>
+            <td>${escHtml(r.facebook)}</td>
+            <td>${escHtml(r.instagram)}</td>
+            <td>${escHtml(r.tiktok)}</td>
+            <td><div class="cell-alamat">${escHtml(r.alamat)}</div></td>
+            <td>${formatTanggalTanpaJam(r.tglRegistrasi)}</td>
+        </tr>`).join("");
 }
 
 // LOAD DATA KATEGORI
@@ -326,16 +315,19 @@ function initOptionsKategori(){
 }
 
 // POPUP
-function showPopupUmkm(id = null){
+async function showPopupUmkm(id = null) {
     const popup = getEl("popup-data-umkm")
     const popupTitle = getEl("popup-data-umkm-title");
 
     bersihPopupDataUmkm();
 
-    if(id){
-        const data = dataUmkm.find(
-            item => String(item.id) === String(id)
-        );
+    if (id) {
+        const response = await apiFetch(`${BASE_URL_UMKM}/${id}`);
+        if (!response.ok) return showToast("Gagal mengambil data umkm..", "error")
+
+        const data = await response.json();
+
+        console.log(data)
 
         popupTitle.textContent = "Edit Data UMKM";
 
@@ -579,6 +571,7 @@ async function simpanDataUmkm(){
             });
 
             if(await gagalSimpan(response)) return;
+            muatUlangTabelUmkm(false);
         } else {
             const response = await apiFetch(BASE_URL_UMKM, {
                 method: 'POST',
@@ -606,10 +599,10 @@ async function simpanDataUmkm(){
             });
 
             if(await gagalSimpan(response)) return;
+            muatUlangTabelUmkm(true);
         }
         closePopupUmkm();
         bersihPopupDataUmkm();
-        await loadTableDataUmkm(true);
         showToast(
             "Data UMKM berhasil disimpan",
             "success")
@@ -630,8 +623,8 @@ async function hapusDataUmkm(id) {
             method: 'DELETE'
         });
         if(await gagalHapus(response)) return;
+        muatUlangTabelUmkm(false);
 
-        await loadTableDataUmkm(true);
         showToast("Data UMKM berhasil dihapus", "success");
     } catch (e) {
         showToast(e.message, "warning");
@@ -651,80 +644,75 @@ function konfirmasiHapusUmkm(id){
     });
 }
 
-async function destroyDataUmkm() {
-
-    // Hapus event listener
-    document.removeEventListener(
-        "click",
-        closeDetailUmkmOutside
-    );
-
-    // Reset state
-    openedDetailUmkmId = null;
-    selectedUmkm = null;
-
-}
-
 // DOWNLOAD DATA
 async function downloadDataUmkm() {
-    const data = await fetchDataUmkm();
+    const nama = "UMKM"
+    await showLoading(`Download ${nama.replaceAll("_", " ")}..`);
+    try {
+        const response = await apiFetch(`${BASE_URL_UMKM}`)
+        if (!response.ok) return showToast("Gagal Download Data!!", "error");
 
-    const header = [
-        "No",
-        "Nama Usaha",
-        "Nama Pemilik",
-        "Tanggal Lahir",
-        "Jenis Kelamin",
-        "Kategori Usaha",
-        "No. Telepon",
-        "Alamat",
-        "Email",
-        "Instagram",
-        "Facebook",
-        "Deskripsi Usaha"
-    ];
+        const data = await response.json();
 
-    const rows = data.map((item, index) => [
-        index + 1,
-        item.namaUsaha,
-        item.namaPemilik,
-        formatTanggalTanpaJam(item.tglLahir),
-        item.status ? "Perempuan" : "Laki - Laki",
-        item.kategori,
-        item.noTelpon,
-        item.alamat,
-        item.email,
-        item.instagram,
-        item.facebook,
-        item.deskripsi
-    ]);
+        const header = [
+            "No",
+            "Nama Usaha",
+            "Nama Pemilik",
+            "Tanggal Lahir",
+            "Jenis Kelamin",
+            "Kategori Usaha",
+            "No. Telepon",
+            "Alamat",
+            "Email",
+            "Instagram",
+            "Facebook",
+            "Deskripsi Usaha"
+        ];
 
-    const csv = [
-        header,
-        ...rows
-    ]
-        .map(row => row.join("|"))
-        .join("\n");
+        const rows = data.map((item, index) => [
+            index + 1,
+            item.namaUsaha,
+            item.namaPemilik,
+            formatTanggalTanpaJam(item.tglLahir),
+            item.status ? "Perempuan" : "Laki - Laki",
+            item.kategori,
+            item.noTelpon,
+            item.alamat,
+            item.email,
+            item.instagram,
+            item.facebook,
+            item.deskripsi
+        ]);
 
-    const blob = new Blob(
-        ["\uFEFF" + csv],
-        {type: "text/csv;charset=utf-8;"}
-    );
+        const csv = [
+            header,
+            ...rows,
+            [],
+            [`Didownload pada tanggal: ${formatTanggal(new Date())}`]
+        ]
+            .map(row => row.join(PEMISAH_CSV))
+            .join("\n");
 
-    const url = URL.createObjectURL(blob);
+        // Nama file ikut rentang tanggal filter bila ada
+        let namaFile = nama;
 
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "Data_UMKM.csv";
-    a.click();
+        const url = URL.createObjectURL(
+            new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" }));
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `${namaFile}.csv`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (error) {
+        console.error(error);
+        showToast(error.message, "error");
+    } finally {
+        await hideLoading();
+    }
 
-    URL.revokeObjectURL(url);
 }
 
 window.initDataUmkm = initDataUmkm;
 window.showPopupUmkm = showPopupUmkm;
-window.changePageUmkm = changePageUmkm;
-window.sortTabelUmkm = sortTabelUmkm;
 window.konfirmasiHapusUmkm = konfirmasiHapusUmkm;
-window.toggleDetailUmkm = toggleDetailUmkm;
 window.destroyDataUmkm = destroyDataUmkm;

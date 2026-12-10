@@ -1,7 +1,5 @@
 package com.girsang.stiker.model.dto.response
 
-import com.girsang.stiker.config.JenisRiwayatStok
-
 data class RiwayatStokResponse (
     val id: String,
 

@@ -106,7 +106,7 @@ class DataBarangRusakService(
         dataLama.apply {
             dataPengguna = pengguna
             dataBarang = barang
-            tanggal = System.currentTimeMillis()
+            tanggal = dataLama.tanggal
             jumlah = request.jumlah
             catatan = request.catatan
             pathGambar = request.pathGambar

@@ -19,22 +19,24 @@
 
             <!-- TABLE -->
             <div class="table-popup-pilih">
-                <div class="tabel-card-popup-pilih-umkm">
+                <div class="tabel-card-popup-pilih-umkm tabel-page-card">
                     <table class="table-data--popup-pilih-umkm">
                         <thead>
                         <tr>
-                            <th onclick="sortTablePopupPilihUmkm('namaUsaha')">Nama Usaha</th>
-                            <th onclick="sortTablePopupPilihUmkm('namaPemilik')">Nama Pemilik</th>
-                            <th onclick="sortTablePopupPilihUmkm('dataKategori')">Kategori</th>
-                            <th onclick="sortTablePopupPilihUmkm('noTelp')">Nomor Telepon</th>
-                            <th onclick="sortTablePopupPilihUmkm('alamat')">Alamat</th>
+                            <th data-urut='namaUsaha'>Nama Usaha</th>
+                            <th data-urut='namaPemilik'>Nama  Pemilik</th>
+                            <th data-urut='noTelpon'>Telepon</th>
+                            <th data-urut='kategori'>Kategori</th>
                         </tr>
                         </thead>
                         <tbody id="tbody-popup-pilih-umkm"></tbody>
                     </table>
                 </div>
                 <button type="button" id="btn-pilih-umkm">Pilih Umkm</button>
-                <div id="pagination-popup-pilih-umkm" class="pagination"></div>
+                <div id="pagination-bar" class="pagination-bar">
+                    <div id="pagination-pilih-umkm" class="pagination"></div>
+                    <div id="pilih-umkm-count" class="pagination-info pagination-right">Total cetak: 0</div>
+                </div>
             </div>
         </form>
     </div>

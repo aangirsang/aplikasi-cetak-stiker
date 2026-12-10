@@ -24,22 +24,27 @@
 
     <!-- TABLE -->
     <div class="table-page-container">
-        <div class="tabel-page-card">
-            <table class="tbl-data">
-                <thead>
-                <tr>
-                    <th onclick="sortTabelUmkm('namaUsaha')">Nama Usaha</th>
-                    <th onclick="sortTabelUmkm('namaPemilik')">Nama  Pemilik</th>
-                    <th onclick="sortTabelUmkm('noTelep')">Telepon</th>
-                    <th onclick="sortTabelUmkm('kategori')">Kategori</th>
-                    <th onclick="sortTabelUmkm('alamat')">Alamat</th>
-                    <th onclick="sortTabelUmkm('status')">Status</th>
-                </tr>
-                </thead>
-                <tbody id="tbl-body-data-umkm"></tbody>
-            </table>
+        <div class="view-container">
+            <div class="tabel-page-card">
+                <table class="tbl-data">
+                    <thead>
+                    <tr>
+                        <th data-urut='namaUsaha'>Nama Usaha</th>
+                        <th data-urut='namaPemilik'>Nama  Pemilik</th>
+                        <th data-urut='noTelpon'>Telepon</th>
+                        <th data-urut='kategori'>Kategori</th>
+                        <th data-urut='status'>Status</th>
+                    </tr>
+                    </thead>
+                    <tbody id="tbl-body-data-umkm"></tbody>
+                </table>
+            </div>
         </div>
-        <div id="pagination" class="pagination"></div>
+
+        <div id="pagination-bar" class="pagination-bar">
+            <div id="pagination" class="pagination"></div>
+            <div id="umkm-count" class="pagination-info pagination-right">Total cetak: 0</div>
+        </div>
     </div>
 
     <!-- POPUP UMKM -->

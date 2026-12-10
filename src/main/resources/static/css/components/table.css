@@ -201,4 +201,6 @@ tr.detail-table .detail-content{
     width: 20rem;
     white-space: normal;
     overflow-wrap: break-word;
+    margin: 0 auto;          /* posisi div di tengah */
+    text-align: center;      /* teks di tengah */
 }

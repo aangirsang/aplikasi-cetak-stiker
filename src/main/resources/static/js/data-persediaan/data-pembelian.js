@@ -44,10 +44,6 @@ let selectPembelian = null;
 let isEdit = false;
 let urutPopup = { field: "namaBarang", arah: "asc" };
 
-// baris tabel
-const BARIS_MIN = 1;
-const BARIS_MAX = 100;   // backend membatasi size maksimal 100
-
 // Fungsi pelepas listener; dikosongkan di destroyDataPembelian()
 const pembersih = [];
 

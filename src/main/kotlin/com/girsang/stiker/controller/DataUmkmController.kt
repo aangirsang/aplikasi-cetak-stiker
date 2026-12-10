@@ -2,6 +2,9 @@ package com.girsang.stiker.controller
 
 import com.girsang.stiker.model.dto.request.DataUmkmRequest
 import com.girsang.stiker.model.dto.response.DataUmkmResponse
+import com.girsang.stiker.model.dto.response.TabelUmkmPageResponse
+import com.girsang.stiker.model.dto.response.TabelUmkmResponse
+import com.girsang.stiker.model.dto.response.TabelUmkmRincianResponse
 import com.girsang.stiker.model.entity.DataUmkm
 import com.girsang.stiker.service.umkm.DataUmkmService
 import jakarta.validation.Valid
@@ -23,8 +26,29 @@ class DataUmkmController(
         ResponseEntity.ok(service.semuaAktif())
 
     @GetMapping("/punya-stiker")
-    fun semuaPunyaStiker(): ResponseEntity<List<DataUmkmResponse>> =
-        ResponseEntity.ok(service.semuaPunyaStiker())
+    fun semuaPunyaStiker(
+        @RequestParam(required = false) kata: String?,
+        @RequestParam(required = false) sort: String?,
+        @RequestParam(defaultValue = "0") page: Int,
+        @RequestParam(defaultValue = "20") size: Int
+    ): TabelUmkmPageResponse {
+        return service.semuaPunyaStiker(kata, sort, page, size)
+    }
+    @GetMapping("/data-tabel")
+    fun tabelUmkm(
+        @RequestParam(required = false) kata: String?,
+        @RequestParam(required = false) sort: String?,
+        @RequestParam(defaultValue = "0") page: Int,
+        @RequestParam(defaultValue = "20") size: Int
+    ): TabelUmkmPageResponse {
+        return service.tabelUmkm(kata, sort, page, size)
+    }
+
+    @GetMapping("/data-tabel/{umkmId}")
+    fun rincianTabelUmkm(
+        @PathVariable umkmId: String
+    ): ResponseEntity<TabelUmkmRincianResponse> =
+        ResponseEntity.ok(service.tabelUmkmRincian(umkmId))
 
     @GetMapping("/{id}")
     fun cariById(@PathVariable id: String): ResponseEntity<DataUmkmResponse> =
