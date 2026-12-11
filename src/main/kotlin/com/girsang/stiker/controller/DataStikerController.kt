@@ -2,6 +2,7 @@ package com.girsang.stiker.controller
 
 import com.girsang.stiker.model.dto.request.DataStikerRequest
 import com.girsang.stiker.model.dto.response.DataStikerResponse
+import com.girsang.stiker.model.dto.response.TabelStikerPageResponse
 import com.girsang.stiker.model.entity.DataStiker
 import com.girsang.stiker.service.umkm.DataStikerService
 import org.springframework.http.ResponseEntity
@@ -18,6 +19,18 @@ class DataStikerController(
     @GetMapping
     fun semua(): ResponseEntity<List<DataStikerResponse>> =
         ResponseEntity.ok(service.semua())
+
+    @GetMapping("/data-tabel")
+    fun tabelStiker(
+        @RequestParam(required = false) umkmId: String?,
+        @RequestParam(required = false) status: Boolean?,
+        @RequestParam(required = false) kata: String?,
+        @RequestParam(required = false) sort: String?,
+        @RequestParam(defaultValue = "0") page: Int,
+        @RequestParam(defaultValue = "20") size: Int
+    ): TabelStikerPageResponse {
+        return service.tabelStiker(umkmId, status, kata, sort, page, size)
+    }
 
     @GetMapping("/{id}")
     fun cariById(@PathVariable id: String): ResponseEntity<DataStikerResponse> =

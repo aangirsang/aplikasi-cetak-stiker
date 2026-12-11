@@ -1,331 +1,228 @@
-let currentPageStiker = 1;
-let cariDataStiker = "";
-let rowsPerPageStiker = 12;
-
-let sortFieldDataStiker = "";
-let sortDirectionStiker = "";
-
 let dataStiker = [];
-let openedDetailStikerId = null;
 
-let selectedStiker = null;
-let selectedUmkm = null;
+const pelepasStiker = buatPelepas();
+const filterStiker = { kata: "", umkmId: null, status: null };
+const pembersihStiker = [];
 
+let dataKartuStiker = [];
 
-async function initDataStiker() {
+const tabelStiker = buatViewTabel({
+    key:      "stiker",
+    tbodyId:  "tbl-body-data-stiker",
+    endpoint: `${BASE_URL_STIKER}/data-tabel`,
+    label:    "stiker",
+    kolom:    5,
+    filter:   filterStiker,
+    sortDefault: { field: "dataUmkm.namaUsaha", arah: "asc" },   // samakan dengan default backend
+    idTotal:  "stiker-count",                           // samakan dengan id elemen total di HTML
 
-    dataStiker = null;
+    htmlBaris: item => `
 
-    await initPopupDataStiker();
-    await initPopupLoading();
-    await loadTabelDataStiker(true);
-    await initPopupPilihUmkm();
-    await initPopupHapus();
-    await initPopupLayoutCetak();
-
-    pasangResizeTabel("tbl-body-data-stiker", {
-        siap:        () => !!dataStiker,
-        rowsSaatIni: () => rowsPerPageStiker,
-        render:      () => renderHalamanStiker()
-    });
-
-    getEl("btn-refresh-data-stiker").addEventListener("" +
-        "click", () => {
-        loadTabelDataStiker(true);
-        tombolHapusCari.hidden;
-    });
-
-    getEl("btn-tambah-data-stiker").addEventListener("" +
-        "click", () => showPopupStiker(null, async () => {
-        await loadTabelDataStiker(true);
-    })
-    );
-
-    getEl("btn-download-data-stiker").addEventListener("" +
-        "click", () => downloadDataStiker());
-
-    // CARI STIKER
-    getEl("search-stiker").addEventListener("input", async function(){
-        cariDataStiker = this.value.trim().toLowerCase();
-        currentPageStiker = 1;
-        openedDetailStikerId = null;
-        await loadTabelDataStiker();
-    });
-
-    // Hapus Pencarian
-    const inputCariStiker = getEl("search-stiker");
-    const tombolHapusCari = getEl("hapus-cari-data-stiker");
-
-    function updateTombolHapusCari() {
-        tombolHapusCari.hidden = inputCariStiker.value === "";
-    }
-
-    inputCariStiker.addEventListener("input", updateTombolHapusCari);
-
-    tombolHapusCari.addEventListener("click", () => {
-        inputCariStiker.value = "";
-        inputCariStiker.dispatchEvent(new Event("input", { bubbles: true })); // picu pencarian ulang
-        inputCariStiker.focus();
-    });
-
-    document.removeEventListener("click", closeDetailStikerOutside);
-    document.addEventListener("click", closeDetailStikerOutside);
-}
-
-// TABEL DATA STIKER
-function renderHalamanStiker(ukurUlang = true) {
-    if (!getEl("tbl-body-data-stiker")) return; // halaman sudah ditinggalkan
-
-    const filtered = getFilterDataStiker();
-    const sorted   = getsortedDataStiker(filtered);
-
-    rowsPerPageStiker = hitungRowsPerPage("tbl-body-data-stiker");
-
-    // jaga agar halaman tidak melebihi total halaman
-    const totalPages = Math.max(1, Math.ceil(filtered.length / rowsPerPageStiker));
-    if (currentPageStiker > totalPages) currentPageStiker = totalPages;
-
-    const paginated = getPaginatedData(sorted, currentPageStiker, rowsPerPageStiker);
-
-    renderTabelStiker(paginated);
-    loadPagination("pagination", filtered.length, currentPageStiker, rowsPerPageStiker, changePageStiker);
-
-    // baris asli sudah ada, cek apakah ukurannya beda dari perkiraan
-    if (ukurUlang && hitungRowsPerPage("tbl-body-data-stiker") !== rowsPerPageStiker) {
-        renderHalamanStiker(false);
-    }
-}
-async function loadTabelDataStiker(reload = false) {
-    // loading hanya saat ambil data; sort, filter, dan ganti halaman cukup lokal
-    if (reload) await showLoading("Memuat Data Stiker..");
-
-    try {
-        if (reload) {
-            dataStiker = await fetchDataStiker();
-
-            dataStiker.sort((a, b) => {
-                const usaha = a.namaUsaha.localeCompare(b.namaUsaha, "id", { sensitivity: "base" });
-                if (usaha !== 0) return usaha;
-
-                if (a.status !== b.status) return b.status - a.status;
-
-                return a.kodeStiker.localeCompare(b.kodeStiker, "id", {
-                    numeric: true,
-                    sensitivity: "base"
-                });
-            });
-            cariDataStiker = "";
-
-            const cari = getEl("search-stiker");
-            cari.value = "";
-            cari.focus();
-        }
-
-        renderHalamanStiker();
-
-    } catch (error) {
-        console.error(error);
-        showToast(error.message, "error"); // pakai .message, bukan objek error
-        dataStiker = [];
-    } finally {
-        if (reload) hideLoading();
-    }
-}
-async function fetchDataStiker() {
-    const response = await apiFetch(BASE_URL_STIKER);
-
-    if(!response.ok){
-        throw new Error("Gagal Memuat Data Stiker!");
-    }
-
-    return await response.json();
-}
-function getFilterDataStiker() {
-    return dataStiker.filter(stiker => {
-        const semuaData = `
-            ${stiker.kodeStiker}
-            ${stiker.namaUsaha}
-            ${stiker.namaStiker}
-            ${stiker.ukuran}
-            ${stiker.status ? "aktif" : "non-aktif"}
-        `.toLowerCase();
-
-        return semuaData.includes(cariDataStiker);
-    });
-}
-function getsortedDataStiker(data) {
-    return [...data].sort((a, b) => {
-        let valueA = a[sortFieldDataStiker];
-        let valueB = b[sortFieldDataStiker];
-
-        if (sortFieldDataStiker === "namaUsaha") {
-            valueA = a.dataUmkm?.namaUsaha ?? ""
-            valueB = b.dataUmkm?.namaUsaha ?? ""
-        }
-
-        if(typeof valueA === "boolean"){
-            valueA = valueA ? 1 : 0
-            valueB = valueB ? 1 : 0
-        }
-
-        if(typeof valueA === "string"){
-            const result =
-                valueA.localeCompare(valueB);
-
-            return sortDirectionStiker === "asc"
-                ? result
-                : -result;
-        }
-
-        // number
-        const result = valueA - valueB;
-        return sortDirectionStiker === "asc" ? result : -result;
-    })
-}
-function renderTabelStiker(data) {
-    const tbody = getEl("tbl-body-data-stiker");
-    if (!tbody) return;
-
-    tbody.innerHTML = data.map(item => {
-        const isOpened = openedDetailStikerId === item.id;
-        return createTabelStiker(item, isOpened);
-    }).join("");
-}
-function createTabelStiker(item, isOpened) {
-    return `
-        <tr 
-            class="stiker-row ${isOpened ? 'selected' : ''}"
-            onclick="event.stopPropagation(); toggleDetailStiker('${item.id}')"
-        >
-            <td>${item.kodeStiker}</td>
-            <td>${item.namaUsaha}</td>
-            <td>${item.namaStiker}</td>
-            <td>${item.ukuran}</td>
+        <tr class="barang-row">
+            <td>${escHtml(item.namaAnycut || "-")}</td>
+            <td>${escHtml(item.namaUsaha)}</td>
+            <td class="cell-alamat">${escHtml(item.namaStiker)}</td>
+            <td>${doubleRapi(item.panjang)} x ${doubleRapi(item.lebar)}</td>
             <td>${item.status ? "aktif" : "non-aktif"}</td>
             <td>
                 <div class="actions">
-                    <button
-                        onclick="event.stopPropagation(); cetakTIFF('${item.id}')">
-                        <span class="material-symbols-sharp">picture_as_pdf</span>
+                    <button type="button" data-aksi="lihat" data-id="${escHtml(item.id)}">
+                        <span class="material-symbols-sharp">visibility</span>
                     </button>
-
-                    <button
-                        onclick="event.stopPropagation(); editData('${item.id}')">
-                        <span class="material-symbols-sharp">edit</span>
-                    </button>
-
-                    <button onclick="event.stopPropagation(); konfirmasiHapusDataStiker('${item.id}')">
+                    <button type="button" data-aksi="hapus" data-id="${escHtml(item.id)}">
                         <span class="material-symbols-sharp">delete</span>
                     </button>
                 </div>
             </td>
-        </tr>
-        
-        <!-- DETAIL -->
-        <tr class="detail-table ${isOpened ? "show" : ""}">
-            <td colspan="6">
-                <div class="detail-content">
-                    <table class="detail-horizontal-table">
-                        <thead>
-                            <tr>
-                                <th>Nama Pemilik</th>
-                                <th>WhatsApp</th>
-                                <th>Facebook</th>
-                                <th>Instagram</th>
-                                <th>Alamat</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr>
-                                <td>${item.namaPemilik ?? "-"}</td>
-                                <td>${item.whatsapp ?? "-"}</td>
-                                <td>${item.facebook ?? "-"}</td>
-                                <td>${item.instagram ?? "-"}</td>
-                                <td class="cell-panjang">${item.alamat ?? "-"}</td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-            </td>
-        </tr>
-    `
-}
-async function sortTableStiker(field) {
-    if(sortFieldDataStiker === field) {
-        sortDirectionStiker = sortDirectionStiker === "asc" ? "desc" : "asc";
-    } else {
-        sortFieldDataStiker = field;
-        sortDirectionStiker = "asc";
+        </tr>`,
+
+    download: {
+        nama: "Data_Stiker",
+        header: ["No", "Nama AnyCut", "Nama Usaha", "Nama Stiker", "Ukuran", "Status"],
+        baris : (r, i) => [i + 1, csvTeks(r.namaAnycut), csvTeks(r.namaUsaha), csvTeks(r.namaStiker),
+            csvTeks(r.ukuran), csvTeks(r.status ? "aktif" : "non-aktif")]
     }
+});
+const listStiker = buatViewList({
+    key: "stiker-list",
+    listId: "popup-stiker-list",
+    endpoint: `${BASE_URL_STIKER}/data-tabel`,
+    label: "stiker",
+    filter: filterStiker,
+    sortDefault: { field: "dataUmkm.namaUsaha", arah: "asc" },
+    idTotal: "stiker-count",
+    htmlItem: createCardStiker,
+    setelahRender: items => { dataKartuStiker = items; }
+});
 
-    await loadTabelDataStiker();
+let selectTampilanStiker = null;
+
+
+let viewAktifStiker = tabelStiker;
+
+
+async function initDataStiker() {
+
+    await initTabelStiker();
+    await initPopupDataStiker();
+    await initPopupLoading();
+    await initPopupPilihUmkm();
+    await initPopupHapus();
+    await initPopupLayoutCetak();
+    await initPopupLihatStiker();
+
+    refreshHalamanStiker();
+
+    pasangTombolStiker();
+    pasangPencarianStiker();
+    pasangSelectTampilanStiker();
+
+    document.addEventListener("lihat-stiker:ditutup", () => {
+        muatUlangTabelStiker(false);
+    });
 }
-
-//  DETAIL DATA STIKER
-async function toggleDetailStiker(id) {
-    openedDetailStikerId = openedDetailStikerId === id ? null : id;
-
-    await loadTabelDataStiker();
-
-    setTimeout(() => {
-        document.querySelector(".detail-table.show")?.scrollIntoView({
-            behavior:"smooth",
-            block:"nearest"
-        });
-    }, 50);
+function resetFilterStiker() {
+    filterStiker.kata = "";
 }
-async function closeDetailStikerOutside(event){
-    if(event.target.closest(".stiker-row, .detail-table")) return;
-    if(openedDetailStikerId === null) return;
-
-    openedDetailStikerId = null;
-    await loadTabelDataStiker();
+function refreshHalamanStiker() {
+    resetFilterStiker();
+    const txtCari = getEl("search-stiker");
+    txtCari.value = "";
+    txtCari.focus();
+    muatUlangTabelStiker(true);
 }
-async function changePageStiker(page){
-
-    openedDetailStikerId = null;
-
-    currentPageStiker = page;
-
-    await loadTabelDataStiker();
+function pasangStiker(target, jenis, fn) {
+    const el = typeof target === "string" ? getEl(target) : target;
+    if (!el) return;
+    el.addEventListener(jenis, fn);
+    pembersihStiker.push(() => el.removeEventListener(jenis, fn));
 }
-async function destroyDataStiker() {
+function pasangTombolStiker() {
+    pasangStiker(
+        "btn-refresh-data-stiker", "click", refreshHalamanStiker)
+    pasangStiker(
+        "btn-tambah-data-stiker", "click", () => showPopupStiker(null, async () => {
+            muatUlangTabelStiker(false);
+        })
+    )
+    pasangStiker(
+        "btn-download-data-stiker", "click", downloadDataStiker
+    )
+}
+function pasangPencarianStiker() {
+    const input = getEl("search-stiker");
+    const tombol = getEl("hapus-cari-data-stiker");
 
-    // Hapus event listener
-    document.removeEventListener(
-        "click",
-        closeDetailStikerOutside
+    const cari = debounce(() => {
+        filterStiker.kata = input.value.trim();
+        viewAktifStiker.load();
+    });
+
+    pasangStiker(input, "input", () => {tombol.hidden = input.value === ""; });
+    pasangStiker(input, "input", cari);
+    pasangStiker(tombol, "click", () => {
+        input.value = "";
+        input.dispatchEvent(new Event("input"));
+        input.focus();
+    });
+
+    input.focus();
+}
+function pasangSelectTampilanStiker() {
+    selectTampilanStiker = initCustomSelect(
+        "tampilan-stiker",
+        [
+            { value: "tabel", label: "Tampilan Tabel" },
+            { value: "list",  label: "Tampilan List" }
+        ],
+        gantiTampilanStiker,
+        0
     );
 
-    // Reset state
-    openedDetailStikerId = null;
-    selectedStiker = null;
-    selectedUmkm = null;
+    viewAktifStiker.load();
+}
+function pasangAksiLihatStiker() {
+    const list = getEl("popup-stiker-list");
 
+    pelepasStiker.pasang(list, "click", e => {
+        const tombol = e.target.closest("[data-aksi='lihat']");
+        if (tombol) lihatStiker(tombol.dataset.id);
+    });
 }
 
+// TABEL DATA STIKER
+async function initTabelStiker() {
+    destroyTabelStiker();
+    filterStiker.kata = "";
+
+    const tbody = getEl("tbl-body-data-stiker");
+    pelepasStiker.pasang(tbody.closest(".tabel-page-card").querySelector("thead"), "click", e => {
+        const th = e.target.closest("th[data-urut]");
+        if (th) tabelStiker.urut(th.dataset.urut);
+    });
+
+    pelepasStiker.pasang(tbody, "click", async e => {
+        const tombol = e.target.closest("[data-aksi]");
+        if (!tombol) return;
+
+        const {aksi, id} = tombol.dataset;
+        if (aksi === "edit") await editData(id);
+        if (aksi === "hapus") konfirmasiHapusDataStiker(id);
+        if (aksi === "lihat") lihatStiker(id);
+    });
+
+    await viewAktifStiker.load();
+
+    pasangAksiLihatStiker();
+}
+function muatUlangTabelStiker(kembaliKeHalaman1 =false) {
+    return kembaliKeHalaman1 ? viewAktifStiker.load() : viewAktifStiker.reload();
+}
+function destroyTabelStiker() {
+    tabelStiker.destroy();
+    pelepasStiker.lepasSemua();
+}
+function destroyDataStiker() {
+    destroyTabelStiker();
+}
+
+function gantiTampilanStiker(mode) {
+    viewAktifStiker.destroy();
+
+    getEl("wadah-tabel").hidden = mode !== "tabel";
+    getEl("table-container-popup-stiker").hidden = mode !== "list";
+
+    viewAktifStiker = mode === "list" ? listStiker : tabelStiker;
+    viewAktifStiker.load();
+}
+function createCardStiker(item) {
+    const id = escHtml(item.id);
+    const nama = escHtml(item.namaStiker || "-");
+    const ukuran = `${doubleRapi(item.panjang)} x ${doubleRapi(item.lebar)}`;
+
+    const gambar = item.pathGambar1
+        ? escHtml(`${BASE_URL}${item.pathGambar1}`)
+        : noImageStiker;
+
+    return `
+        <div class="item-card ${item.status ? "" : "nonaktif"}" data-aksi="lihat" data-id="${id}"
+     data-tooltip="${nama} (${ukuran})">
+
+            <div class="stiker-image">
+                <img src="${gambar}" alt="${nama}" loading="lazy">
+            </div>
+
+            <div class="stiker-info">
+                <div class="stiker-nama">${nama}</div>
+                <div class="stiker-ukuran">${ukuran}</div>
+            </div>
+        </div>
+    `;
+}
 // CRUD
-async function refreshDataStikerById(id) {
-    const response = await apiFetch(`${BASE_URL_STIKER}/${id}`);
-
-    if (!response.ok) {
-        throw new Error("Gagal mengambil data stiker terbaru");
-    }
-
-    const updatedData = await response.json();
-
-    const index = dataStiker.findIndex(
-        item => item.id === id
-    );
-
-    if (index !== -1) {
-        dataStiker[index] = updatedData;
-    }
-}
 async function editData(id) {
     await showPopupStiker(id, async (savedId) => {
-        await refreshDataStikerById(savedId);
-        await loadTabelDataStiker();
+        muatUlangTabelStiker(false);
     });
 }
 function konfirmasiHapusDataStiker(id) {
@@ -346,12 +243,12 @@ async function hapusDataStiker(id) {
 
         if (await gagalHapus(response)) return;
 
-        await loadTabelDataStiker(true);
+        muatUlangTabelStiker(false);
         showToast("Data stiker berhasil dirubah", "success");
     } catch (e){
         showToast(e.message, "error");
     } finally {
-        hideLoading();
+        await hideLoading();
     }
 }
 
@@ -411,8 +308,5 @@ async function downloadDataStiker() {
 
 window.destroyDataStiker = destroyDataStiker;
 window.initDataStiker = initDataStiker;
-window.toggleDetailStiker = toggleDetailStiker;
 window.konfirmasiHapusDataStiker = konfirmasiHapusDataStiker;
-window.sortTableStiker = sortTableStiker;
 window.editData = editData;
-window.refreshDataStikerById = refreshDataStikerById;

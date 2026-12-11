@@ -15,7 +15,7 @@ data class DataStikerResponse(
     var stokBarang: Long,
     var kodeStiker: String = "",
     var namaStiker: String = "",
-    var namaAnycut: String = "",
+    var namaAnycut: String = "-",
     var panjang: Double = 0.0,
     var lebar: Double = 0.0,
     var ukuran: String = "",
@@ -39,4 +39,20 @@ data class DataStikerResponse(
     var imageHeightMM: Double = 0.0,
     var dibuatPada: Long,
     var diubahPada: Long
+)
+
+data class TabelStikerResponse(
+    val id: String,
+    val namaAnycut: String? = "-",
+    val namaUsaha: String,
+    val namaStiker: String,
+    val panjang: Double = 0.0,
+    val lebar: Double = 0.0,
+    val status: Boolean,
+    val pathGambar1: String = ""
+)
+
+data class TabelStikerPageResponse(
+    val content: List<TabelStikerResponse>,
+    val page: PageInfo
 )

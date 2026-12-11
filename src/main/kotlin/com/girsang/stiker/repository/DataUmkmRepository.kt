@@ -2,7 +2,6 @@ package com.girsang.stiker.repository
 
 import com.girsang.stiker.model.dto.response.TabelUmkmResponse
 import com.girsang.stiker.model.dto.response.TabelUmkmRincianResponse
-import com.girsang.stiker.model.entity.DataStiker
 import com.girsang.stiker.model.entity.DataUmkm
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable

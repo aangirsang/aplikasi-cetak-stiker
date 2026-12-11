@@ -4,6 +4,8 @@ package com.girsang.stiker.service.umkm
 import com.girsang.stiker.model.mapper.DataUmkmMapper
 import com.girsang.stiker.model.dto.request.DataStikerRequest
 import com.girsang.stiker.model.dto.response.DataStikerResponse
+import com.girsang.stiker.model.dto.response.PageInfo
+import com.girsang.stiker.model.dto.response.TabelStikerPageResponse
 import com.girsang.stiker.model.entity.DataLayoutCetak
 import com.girsang.stiker.model.entity.DataStiker
 import com.girsang.stiker.repository.DataBarangRepository
@@ -11,10 +13,15 @@ import com.girsang.stiker.repository.DataLayoutCetakRepository
 import com.girsang.stiker.repository.DataStikerRepository
 import com.girsang.stiker.repository.DataUmkmRepository
 import com.girsang.stiker.service.EntityDeletionService
+import org.springframework.data.domain.PageRequest
+import org.springframework.data.domain.Pageable
+import org.springframework.data.domain.Sort
 import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
 import java.time.LocalDate
 
 @Service
+@Transactional
 class DataStikerService(
     private val repoStiker: DataStikerRepository,
     private val repoLayout: DataLayoutCetakRepository,
@@ -26,6 +33,34 @@ class DataStikerService(
 
     fun semua(): List<DataStikerResponse> =
         repoStiker.findAll().map { mapper.toResponse(it) }
+
+    @Transactional(readOnly = true)
+    fun tabelStiker(
+        umkmId: String?,
+        status: Boolean?,
+        kata: String?,
+        sortParam: String?,          // baru
+        page: Int,
+        size: Int
+    ): TabelStikerPageResponse {
+        val kataBersih = kata?.trim()?.takeIf { it.isNotEmpty() }
+        val umkmBersih = umkmId?.takeIf { it.isNotBlank() }
+        val sort = buatSort(
+            sortParam,
+            SORT_STIKER,
+            Sort.by(Sort.Direction.DESC, "status")
+                .and(Sort.by(Sort.Direction.ASC, "dataUmkm.namaUsaha"))
+                .and(Sort.by(Sort.Direction.ASC, "namaStiker"))
+        )
+        val pageable = PageRequest.of(page.coerceAtLeast(0), size.coerceIn(1, 100), sort)
+
+        val hasil = repoStiker.findTabelStiker(umkmBersih, status, kataBersih, pageable)
+
+        return TabelStikerPageResponse(
+            content = hasil.content,
+            page = PageInfo(hasil.size, hasil.number, hasil.totalElements, hasil.totalPages)
+        )
+    }
 
     fun cariById(id: String): DataStikerResponse {
         val stiker = repoStiker.findById(id).orElseThrow { NoSuchElementException("Stiker tidak ditemukan") }
@@ -250,5 +285,19 @@ class DataStikerService(
         }
         stiker.layoutCetak = layout
     }
+
+    private fun buatSort(param: String?, peta: Map<String, String>, default: Sort): Sort {
+        val bagian = (param ?: "").split(",")
+        val path = peta[bagian.getOrNull(0)] ?: return default
+        val arah = if (bagian.getOrNull(1).equals("desc", true)) Sort.Direction.DESC else Sort.Direction.ASC
+        return Sort.by(arah, path).and(Sort.by(Sort.Direction.DESC, "id"))
+    }
+
+    private val SORT_STIKER = mapOf(
+        "namaAnycut"       to "namaAnycut",
+        "namaUsaha"       to "dataUmkm.namaUsaha",
+        "namaStiker"      to "namaStiker",
+        "status"          to "status"
+    )
 
 }

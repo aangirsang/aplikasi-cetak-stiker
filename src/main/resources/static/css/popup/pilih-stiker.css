@@ -116,6 +116,25 @@
     font-weight: bold;
 }
 
+.data-stiker .item-card {
+    position: relative;
+    height: 19rem;
+}
+
+.data-stiker .item-card.nonaktif::after {
+    content: "Non-Aktif";
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255, 255, 255, 0.6);
+    border-radius: inherit;
+    color: #c0392b;
+    font-weight: bold;
+    pointer-events: none;
+}
+
 .stiker-info{
     padding: .8rem;
 

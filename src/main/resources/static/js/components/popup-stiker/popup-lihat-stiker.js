@@ -1,5 +1,7 @@
 let selectedStiker = null;
 
+let setelahTutupLihatStiker = null;
+
 async function initPopupLihatStiker() {
     await initPopupLihatGambar();
     await initPopupDataStiker();
@@ -23,10 +25,10 @@ async function initPopupLihatStiker() {
     setDefaultGambarStiker(1);
     setDefaultGambarStiker(2);
 
+    getEl("tutup-popup-lihat-stiker")
+        .addEventListener("click", () => tutupPopupLihatStiker());
+
     document.addEventListener("click", e => {
-        if(e.target.id === "tutup-popup-lihat-stiker"){
-            tutupPopupLihatStiker();
-        }
         if(e.target.id === "edit-popup-lihat-stiker"){
             editDataStiker(selectedStiker.id);
         }
@@ -40,19 +42,26 @@ async function initPopupLihatStiker() {
 }
 
 async function showPopupLihatStiker(id) {
-
     await isiDataStiker(id);
 
-    document
-        .getElementById("popup-lihat-stiker")
+    getEl("popup-lihat-stiker")
         .classList.add("show");
 }
-function tutupPopupLihatStiker() {
 
-    document
-        .getElementById("popup-lihat-stiker")
-        .classList.remove("show");
+async function lihatStiker(id, setelahTutup) {   // harus ada parameter kedua
+    setelahTutupLihatStiker = setelahTutup;
+    console.log("callback disimpan:", setelahTutup);
+    await showPopupLihatStiker(id);
 }
+
+function tutupPopupLihatStiker() {
+    getEl("popup-lihat-stiker")
+        .classList.remove("show");
+
+    document.dispatchEvent(new CustomEvent("lihat-stiker:ditutup"));
+}
+
+
 function bersihDataSttiker(){
     selectedStiker = null;
 
@@ -76,7 +85,7 @@ async function isiDataStiker(id) {
     selectedStiker = await response.json();
 
 
-    getEl("lihat-stiker-kode").textContent = selectedStiker.kodeStiker;
+    getEl("lihat-stiker-kode").textContent = selectedStiker.namaAnycut || "-";
     getEl("lihat-stiker-nama").textContent = selectedStiker.namaStiker;
     getEl("lihat-stiker-ukuran").textContent = `${selectedStiker.panjang} x ${selectedStiker.lebar} cm`;
     getEl("lihat-stiker-status").textContent = `${selectedStiker.status ? "Aktif" : "Non-Aktif"}`;

@@ -157,10 +157,10 @@ async function destroyCurrentPage() {
         destroyDataRiwayat();
 
     if (typeof destroyDataStiker === "function")
-        await destroyDataStiker();
+        destroyDataStiker();
 
     if (typeof destroyDataUmkm === "function")
-        await destroyDataUmkm();
+        destroyDataUmkm();
 
     if (typeof destroyDataOrderan === "function")
         await destroyDataOrderan();

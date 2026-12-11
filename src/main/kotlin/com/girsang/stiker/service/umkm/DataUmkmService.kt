@@ -5,7 +5,6 @@ import com.girsang.stiker.model.dto.request.DataUmkmRequest
 import com.girsang.stiker.model.dto.response.DataUmkmResponse
 import com.girsang.stiker.model.dto.response.PageInfo
 import com.girsang.stiker.model.dto.response.TabelUmkmPageResponse
-import com.girsang.stiker.model.dto.response.TabelUmkmResponse
 import com.girsang.stiker.model.dto.response.TabelUmkmRincianResponse
 import com.girsang.stiker.model.entity.DataUmkm
 import com.girsang.stiker.repository.DataKategoriRepository

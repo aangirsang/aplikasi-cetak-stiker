@@ -25,21 +25,39 @@
 
     <!-- TABLE -->
     <div class="table-page-container">
-        <div class="tabel-page-card">
+        <div class="tabel-page-card" id="wadah-tabel">
             <table class="tbl-data">
                 <thead>
-                    <tr>
-                        <th onclick="sortTableStiker('kodeStiker')">Kode Stiker</th>
-                        <th onclick="sortTableStiker('namaUsaha')">Nama Usaha</th>
-                        <th onclick="sortTableStiker('namaStiker')">Nama Stiker</th>
-                        <th onclick="sortTableStiker('ukuran')">Ukuran</th>
-                        <th onclick="sortTableStiker('status')">Status</th>
-                    </tr>
+                <tr>
+                    <th data-urut='namaAnycut'>Kode AnyCut</th>
+                    <th data-urut='namaUsaha'>Nama Usaha</th>
+                    <th data-urut='namaStiker'>Nama Stiker</th>
+                    <th>Ukuran</th>
+                    <th data-urut='status'>Status</th>
+                </tr>
                 </thead>
                 <tbody id="tbl-body-data-stiker"></tbody>
             </table>
         </div>
-        <div id="pagination" class="pagination"></div>
+
+        <div class="table-container-popup-stiker" id="table-container-popup-stiker" hidden>
+            <div id="popup-stiker-list" class="popup-stiker-list"></div>
+        </div>
+
+        <div class="pagination-bar">
+            <div class="view-table">
+                <div class="custom-select" id="custom-select-tampilan-stiker">
+                    <label class="select-label">Tampilan</label>
+                    <div class="select-box">
+                        <span id="selected-text-tampilan-stiker" class="empty"></span>
+                        <span class="arrow">▼</span>
+                    </div>
+                    <div class="options" id="options-tampilan-stiker"></div>
+                </div>
+            </div>
+            <div id="pagination" class="pagination"></div>
+            <div id="stiker-count" class="pagination-info pagination-right"></div>
+        </div>
     </div>
 
     <!--POPUP HAPUS-->

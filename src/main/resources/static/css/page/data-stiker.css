@@ -14,7 +14,7 @@
     width: 90rem;
     max-width: 95vw;
 
-    height: 50.9rem;
+    height: 52rem;
     max-height: 95vh;
 
     box-sizing: border-box;
@@ -348,4 +348,12 @@
 
     pointer-events: auto;
     cursor: pointer;
+}
+
+[hidden] { display: none !important; }
+.table-container-popup-stiker { height: 60vh; overflow-y: auto; }
+.popup-stiker-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 12px;
 }

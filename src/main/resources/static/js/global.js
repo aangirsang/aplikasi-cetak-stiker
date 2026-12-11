@@ -697,6 +697,8 @@ function pasangResizeTabel(tbodyId, { siap, rowsSaatIni, render }) {
 const escHtml = s => String(s ?? "").replace(/[&<>"']/g,
     c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
 
+const doubleRapi = (v) => (v == null || v === '' ? '-' : Number(v));
+
 
 //CEK SESSION LOGIN
 async function apiFetch(url, options = {}) {

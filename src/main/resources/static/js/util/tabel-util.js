@@ -224,6 +224,114 @@ function buatViewTabel({ key, judul, viewId, tbodyId, endpoint, label, kolom,
     };
 }
 
+function buatViewList({ key, judul, viewId, listId, endpoint, label,
+                          htmlItem, setelahRender, download,
+                          filter = {}, sortDefault = null,
+                          idTotal = null, idPagination = "pagination",
+                          selectorItem = ".item-card", tinggiItem = 220 }) {
+    let page = 1;
+    let rows = 10;
+    let reqId = 0;
+    let observer = null;
+    let hidup = false;
+    let sort = sortDefault ? { ...sortDefault } : null;
+
+    const list = () => getEl(listId);
+    const wadah = () => list()?.parentElement;
+
+    // Jumlah item = kolom x baris yang muat di wadah
+    function hitungItem() {
+        const el = list();
+        const box = wadah();
+        if (!box?.clientHeight) return rows;
+
+        const style = getComputedStyle(el);
+        const kolom = style.display === "grid"
+            ? style.gridTemplateColumns.split(" ").length
+            : 1;
+        const gap = parseFloat(style.rowGap) || 0;
+        const tinggi = el.querySelector(selectorItem)?.offsetHeight || tinggiItem;
+
+        const muat = (box.clientHeight + gap) / (tinggi + gap);
+        let baris = Math.floor(muat);
+        if (muat - baris >= 0.5) baris++;   // sisa minimal setengah kartu
+
+        return kolom * Math.max(1, baris);
+    }
+
+    async function render(ukurUlang = true) {
+        if (!hidup || !list()) return;
+
+        const myReq = ++reqId;
+        rows = hitungItem();
+
+        try {
+            const response = await apiFetch(
+                `${endpoint}?${bangunQueryFilter(page, rows, sort, filter)}`);
+            if (!response.ok) throw new Error(`Gagal memuat data ${label}!`);
+
+            const hasil = bacaResponsePage(await response.json());
+            if (myReq !== reqId || !hidup || !list()) return;
+
+            if (hasil.totalPages > 0 && page > hasil.totalPages) {
+                page = hasil.totalPages;
+                return render(ukurUlang);
+            }
+
+            list().innerHTML = hasil.items.length
+                ? hasil.items.map(htmlItem).join("")
+                : `<div style="grid-column: 1 / -1">Tidak ada data</div>`;
+
+            const elTotal = idTotal && getEl(idTotal);
+            if (elTotal) elTotal.textContent = `Total ${label}: ${hasil.totalElements}`;
+
+            loadPagination(idPagination, hasil.totalElements, page, rows, pindahHalaman);
+            setelahRender?.(hasil.items);
+
+            // Tinggi kartu asli baru diketahui setelah terisi: ukur ulang sekali
+            if (ukurUlang && hitungItem() !== rows) return render(false);
+        } catch (error) {
+            if (myReq !== reqId) return;
+            console.error(error);
+            showToast(error.message, "error");
+        }
+    }
+
+    async function pindahHalaman(p) {
+        page = p;
+        await render();
+    }
+
+    async function urut(field) {
+        sort = {
+            field,
+            arah: sort?.field === field && sort.arah === "asc" ? "desc" : "asc"
+        };
+        page = 1;
+        await render();
+    }
+
+    function pasangObserver() {
+        const el = wadah();
+        if (observer || !el) return;
+
+        observer = new ResizeObserver(debounce(() => {
+            if (!hidup || !el.isConnected) return;
+            if (hitungItem() !== rows) render();
+        }, 150));
+        observer.observe(el);
+    }
+
+    return {
+        key, judul, viewId, endpoint, download,
+        sort: () => sort,
+        urut,
+        load: async () => { hidup = true; page = 1; pasangObserver(); await render(); },
+        reload: () => render(),
+        destroy: () => { hidup = false; reqId++; observer?.disconnect(); observer = null; }
+    };
+}
+
 // Bungkus teks agar aman dari tanda kutip
 function csvTeks(teks) {
     return `"${String(teks ?? "").replace(/"/g, '""')}"`;
