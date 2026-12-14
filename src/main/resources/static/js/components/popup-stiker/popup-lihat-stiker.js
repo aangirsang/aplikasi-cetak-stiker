@@ -91,8 +91,9 @@ async function isiDataStiker(id) {
     getEl("lihat-stiker-status").textContent = `${selectedStiker.status ? "Aktif" : "Non-Aktif"}`;
     getEl("lihat-stiker-catatan").textContent = selectedStiker.catatan;
 
+    const path = selectedStiker?.pathTIF ?? "";
     setPreviewGambarPopupLihatStiker(1, selectedStiker.pathGambar1);
-    setPreviewGambarPopupLihatStiker(2, selectedStiker.pathGambar2);
+    setPreviewGambarPopupLihatStiker(2, `${path}.webp`);
 }
 async function editDataStiker(id) {
     await showPopupStiker(id, async (savedId) => {

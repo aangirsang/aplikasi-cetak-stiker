@@ -112,7 +112,5 @@ interface DataOrderanRepository: JpaRepository<DataOrderan, String> {
         akhir: Long?,
         kata: String?
     ): Long
-
-
 }
 

@@ -31,3 +31,45 @@ data class DataTabelOrderanRinciResponse(
     val ukuranStiker: String,
     val jumlah: Int,
 )
+
+data class TabelOrderRinciResponse(
+    val id: String,
+    val tanggal: Long,
+    val faktur: String,
+    val namaUsaha: String,
+    val namaAnycut: String?,
+    val namaStiker: String,
+    val panjang: Double = 0.0,
+    val lebar: Double = 0.0,
+    val jumlah: Int,
+)
+
+data class PageOrderRinciResponse(
+    val content: List<TabelOrderRinciResponse>,
+    val page: PageInfo,
+    val totalCetak: Long
+)
+
+data class TabelRekapUmkmOrderResponse(
+    val id: String,
+    val namaUsaha: String,
+    val jumlah: Long
+)
+
+data class PageRekapUmkmOrderResponse(
+    val content: List<TabelRekapUmkmOrderResponse>,
+    val page: PageInfo,
+    val totalCetak: Long
+)
+
+data class TabelRekapStikerOrderResponse(
+    val id: String,
+    val namaStiker: String,
+    val jumlah: Long
+)
+
+data class PageRekapStikerOrderResponse(
+    val content: List<TabelRekapStikerOrderResponse>,
+    val page: PageInfo,
+    val totalCetak: Long
+)

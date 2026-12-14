@@ -1,8 +1,13 @@
 package com.girsang.stiker.repository
 
+import com.girsang.stiker.model.dto.response.TabelOrderRinciResponse
+import com.girsang.stiker.model.dto.response.TabelRekapStikerOrderResponse
+import com.girsang.stiker.model.dto.response.TabelRekapUmkmOrderResponse
 import com.girsang.stiker.model.dto.response.download.orderan.RekapStikerResponse
 import com.girsang.stiker.model.dto.response.download.orderan.RekapUmkmResponse
 import com.girsang.stiker.model.entity.DataOrderanRinci
+import org.springframework.data.domain.Page
+import org.springframework.data.domain.Pageable
 import org.springframework.data.jpa.repository.EntityGraph
 import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.Query
@@ -97,4 +102,187 @@ interface DataOrderanRinciRepository: JpaRepository<DataOrderanRinci, String> {
         WHERE r.dataOrderan.id = :orderanId
     """)
     fun findByOrderanId(orderanId: String): List<DataOrderanRinci>
+
+    @Query(
+        value = """
+            SELECT new com.girsang.stiker.model.dto.response.TabelOrderRinciResponse(
+                r.id, o.tanggal, o.faktur, u.namaUsaha, s.namaAnycut, s.namaStiker,
+                s.panjang, s.lebar, r.jumlah
+            )
+            FROM DataOrderanRinci r
+            JOIN r.dataOrderan o
+            JOIN r.dataStiker s
+            JOIN s.dataUmkm u
+            WHERE (:orderId IS NULL OR o.id = :orderId)
+                AND (:stikerId IS NULL OR s.id = :stikerId)
+                AND (:umkmId IS NULL OR u.id = :umkmId)
+                AND (:awal IS NULL OR o.tanggal >= :awal)
+                AND (:akhir IS NULL OR o.tanggal <= :akhir)
+                AND (:kata IS NULL
+                    OR LOWER(o.faktur) LIKE LOWER(CONCAT('%', :kata, '%'))
+                    OR LOWER(u.namaUsaha) LIKE LOWER(CONCAT('%', :kata, '%'))
+                    OR LOWER(s.namaAnycut) LIKE LOWER(CONCAT('%', :kata, '%'))
+                    OR LOWER(s.namaStiker) LIKE LOWER(CONCAT('%', :kata, '%'))
+                    OR CAST(s.panjang AS string) LIKE CONCAT('%', :kata, '%')
+                    OR CAST(s.lebar AS string) LIKE CONCAT('%', :kata, '%')
+                    OR CAST(r.jumlah AS string) LIKE CONCAT('%', :kata, '%'))
+        """,
+        countQuery = """
+            SELECT COUNT(r)
+            FROM DataOrderanRinci r
+            JOIN r.dataOrderan o
+            JOIN r.dataStiker s
+            JOIN s.dataUmkm u
+            WHERE (:orderId IS NULL OR o.id = :orderId)
+                AND (:stikerId IS NULL OR s.id = :stikerId)
+                AND (:umkmId IS NULL OR u.id = :umkmId)
+                AND (:awal IS NULL OR o.tanggal >= :awal)
+                AND (:akhir IS NULL OR o.tanggal <= :akhir)
+                AND (:kata IS NULL
+                    OR LOWER(o.faktur) LIKE LOWER(CONCAT('%', :kata, '%'))
+                    OR LOWER(u.namaUsaha) LIKE LOWER(CONCAT('%', :kata, '%'))
+                    OR LOWER(s.namaAnycut) LIKE LOWER(CONCAT('%', :kata, '%'))
+                    OR LOWER(s.namaStiker) LIKE LOWER(CONCAT('%', :kata, '%'))
+                    OR CAST(s.panjang AS string) LIKE CONCAT('%', :kata, '%')
+                    OR CAST(s.lebar AS string) LIKE CONCAT('%', :kata, '%')
+                    OR CAST(r.jumlah AS string) LIKE CONCAT('%', :kata, '%'))
+        """
+    )
+    fun tabelOrderRinci(
+        orderId: String?,
+        stikerId: String?,
+        umkmId: String?,
+        awal: Long?,
+        akhir: Long?,
+        kata: String?,
+        pageable: Pageable
+    ): Page<TabelOrderRinciResponse>
+
+    @Query(
+        value = """
+            SELECT new com.girsang.stiker.model.dto.response.TabelRekapUmkmOrderResponse(
+                u.id, u.namaUsaha, SUM(r.jumlah)
+            )
+            FROM DataOrderanRinci r
+            JOIN r.dataOrderan o
+            JOIN r.dataStiker s
+            JOIN s.dataUmkm u
+            WHERE (:awal IS NULL OR o.tanggal >= :awal)
+                AND (:akhir IS NULL OR o.tanggal <= :akhir)
+                AND (:kata IS NULL
+                   OR LOWER(u.namaUsaha) LIKE LOWER(CONCAT('%', :kata, '%')))
+            GROUP BY u.id, u.namaUsaha
+        """,
+        countQuery = """
+            SELECT COUNT(r)
+            FROM DataOrderanRinci r
+            JOIN r.dataOrderan o
+            JOIN r.dataStiker s
+            JOIN s.dataUmkm u
+            WHERE (:awal IS NULL OR o.tanggal >= :awal)
+                AND (:akhir IS NULL OR o.tanggal <= :akhir)
+                AND (:kata IS NULL
+                   OR LOWER(u.namaUsaha) LIKE LOWER(CONCAT('%', :kata, '%')))
+        """
+    )
+    fun tabelRekapOrderUmkm(
+        awal: Long?,
+        akhir: Long?,
+        kata: String?,
+        pageable: Pageable
+    ): Page<TabelRekapUmkmOrderResponse>
+
+    @Query(
+        value = """
+            SELECT new com.girsang.stiker.model.dto.response.TabelRekapStikerOrderResponse(
+                s.id, s.namaStiker, SUM(r.jumlah)
+            )
+            FROM DataOrderanRinci r
+            JOIN r.dataOrderan o
+            JOIN r.dataStiker s
+            WHERE (:awal IS NULL OR o.tanggal >= :awal)
+                AND (:akhir IS NULL OR o.tanggal <= :akhir)
+                AND (:kata IS NULL
+                   OR LOWER(s.namaStiker) LIKE LOWER(CONCAT('%', :kata, '%')))
+            GROUP BY s.id, s.namaStiker
+        """,
+        countQuery = """
+            SELECT COUNT(r)
+            FROM DataOrderanRinci r
+            JOIN r.dataOrderan o
+            JOIN r.dataStiker s
+            WHERE (:awal IS NULL OR o.tanggal >= :awal)
+                AND (:akhir IS NULL OR o.tanggal <= :akhir)
+                AND (:kata IS NULL
+                   OR LOWER(s.namaStiker) LIKE LOWER(CONCAT('%', :kata, '%')))
+        """
+    )
+    fun tabelRekapOrderStiker(
+        awal: Long?,
+        akhir: Long?,
+        kata: String?,
+        pageable: Pageable
+    ): Page<TabelRekapStikerOrderResponse>
+
+    @Query("""
+    SELECT COALESCE(SUM(r.jumlah), 0L)
+     FROM DataOrderanRinci r
+        JOIN r.dataOrderan o
+        JOIN r.dataStiker s
+        JOIN s.dataUmkm u
+        WHERE (:orderId IS NULL OR o.id = :orderId)
+            AND (:stikerId IS NULL OR s.id = :stikerId)
+            AND (:umkmId IS NULL OR u.id = :umkmId)
+            AND (:awal IS NULL OR o.tanggal >= :awal)
+            AND (:akhir IS NULL OR o.tanggal <= :akhir)
+            AND (:kata IS NULL
+                OR LOWER(o.faktur) LIKE LOWER(CONCAT('%', :kata, '%'))
+                OR LOWER(u.namaUsaha) LIKE LOWER(CONCAT('%', :kata, '%'))
+                OR LOWER(s.namaAnycut) LIKE LOWER(CONCAT('%', :kata, '%'))
+                OR LOWER(s.namaStiker) LIKE LOWER(CONCAT('%', :kata, '%'))
+                OR CAST(s.panjang AS string) LIKE CONCAT('%', :kata, '%')
+                OR CAST(s.lebar AS string) LIKE CONCAT('%', :kata, '%')
+                OR CAST(r.jumlah AS string) LIKE CONCAT('%', :kata, '%'))
+    """)
+    fun totalCetakRinci(
+        orderId: String?,
+        stikerId: String?,
+        umkmId: String?,
+        awal: Long?,
+        akhir: Long?,
+        kata: String?
+    ): Long
+
+    @Query("""
+    SELECT COALESCE(SUM(r.jumlah), 0L)
+    FROM DataOrderanRinci r
+        JOIN r.dataOrderan o
+        JOIN r.dataStiker s
+        JOIN s.dataUmkm u
+        WHERE (:awal IS NULL OR o.tanggal >= :awal)
+            AND (:akhir IS NULL OR o.tanggal <= :akhir)
+            AND (:kata IS NULL
+               OR LOWER(u.namaUsaha) LIKE LOWER(CONCAT('%', :kata, '%')))
+    """)
+    fun totalCetakUmkm(
+        awal: Long?,
+        akhir: Long?,
+        kata: String?
+    ): Long
+
+    @Query("""
+    SELECT COALESCE(SUM(r.jumlah), 0L)
+    FROM DataOrderanRinci r
+            JOIN r.dataOrderan o
+            JOIN r.dataStiker s
+            WHERE (:awal IS NULL OR o.tanggal >= :awal)
+                AND (:akhir IS NULL OR o.tanggal <= :akhir)
+                AND (:kata IS NULL
+                   OR LOWER(s.namaStiker) LIKE LOWER(CONCAT('%', :kata, '%')))
+    """)
+    fun totalCetakStiker(
+        awal: Long?,
+        akhir: Long?,
+        kata: String?
+    ): Long
 }

@@ -5,7 +5,7 @@ let canvas = null;
 let ctx = null;
 
 // IMAGE
-let gambar = new Image();
+let gambar = null;
 let metadataFile = null;
 
 let selectedTif = null;
@@ -87,6 +87,10 @@ const MARGIN = 40;
 
 const DPI = 96;
 const MM_PER_PIXEL = 25.4 / DPI;
+
+const SISI_PREVIEW = 2000;   // naikkan ke 3000 bila kurang tajam saat zoom
+let tokenGambar = 0;
+let frameGambar = 0;
 
 // INIT
 async function initPopupLayoutCetak() {
@@ -246,6 +250,32 @@ async function initPopupLayoutCetak() {
     createPaper();
 
     resizeCanvas();
+}
+
+
+async function pasangPreview(blob) {
+    const token = ++tokenGambar;
+    let bitmap = await createImageBitmap(blob);
+
+    const rasio = SISI_PREVIEW / Math.max(bitmap.width, bitmap.height);
+    if (rasio < 1) {
+        const kecil = await createImageBitmap(bitmap, {
+            resizeWidth: Math.round(bitmap.width * rasio),
+            resizeHeight: Math.round(bitmap.height * rasio),
+            resizeQuality: "high"
+        });
+        bitmap.close();
+        bitmap = kecil;
+    }
+
+    if (token !== tokenGambar) {   // sudah ada gambar yang lebih baru
+        bitmap.close();
+        return false;
+    }
+
+    gambar?.close();
+    gambar = bitmap;
+    return true;
 }
 
 // CANVAS
@@ -483,7 +513,9 @@ function resetView() {
 // Reset data gambar
 function clearLayout() {
 
-    gambar = new Image();
+    tokenGambar++;
+    gambar?.close();
+    gambar = null;
 
     metadataFile = null;
 
@@ -619,8 +651,6 @@ function resetSemuaLayout() {
 // Membuka data stiker
 async function loadTiff(stiker) {
 
-    console.log(stiker)
-
     const pathGambar =
         stiker.pathTIF;
 
@@ -732,196 +762,33 @@ async function loadTiff(stiker) {
     // URL BACKEND
     // ==================================================
 
-    const url =
-        BASE_URL +
-        encodeURI(pathGambar);
-
-
-    // ==================================================
-    // LOAD IMAGE
-    // ==================================================
-
     try {
+        let convert = stiker.selectedTifConvert;
 
-        gambar =
-            new Image();
+        if (!(convert instanceof Blob)) {
+            const url = BASE_URL + encodeURI(pathGambar);
+            const response = await apiFetch(`${url}.webp`);
+            if (!response.ok) throw new Error("WEBP tidak ditemukan");
 
-        await new Promise(
-            (resolve, reject) => {
-
-                gambar.onload =
-                    resolve;
-
-                gambar.onerror =
-                    () => reject(
-                        new Error(
-                            `Gambar tidak ditemukan: ${gambar.src}`
-                        )
-                    );
-
-
-                // ==========================================
-                // PRIORITAS 1
-                // selectedTifConvert
-                // ==========================================
-
-                if (hasConvert) {
-
-                    const convert =
-                        stiker.selectedTifConvert;
-
-
-                    if (
-                        convert instanceof File
-                    ) {
-
-                        const objectUrl =
-                            URL.createObjectURL(
-                                convert
-                            );
-
-                        gambar.onload = () => {
-
-                            URL.revokeObjectURL(
-                                objectUrl
-                            );
-
-                            resolve();
-                        };
-
-                        gambar.src =
-                            objectUrl;
-
-                    } else if (
-                        convert instanceof HTMLImageElement
-                    ) {
-
-                        gambar.src =
-                            convert.src;
-
-                    } else if (
-                        typeof convert === "string"
-                    ) {
-
-                        gambar.src =
-                            convert;
-
-                    } else {
-
-                        reject(
-                            new Error(
-                                "selectedTifConvert tidak valid"
-                            )
-                        );
-                    }
-
-                    return;
-                }
-
-
-                // ==========================================
-                // PRIORITAS 2
-                // pathTIF
-                // ==========================================
-
-                if (hasPathTif) {
-
-                    gambar.src =
-                        `${url}.webp`;
-
-                    return;
-                }
-
-
-                // ==========================================
-                // TANPA GAMBAR
-                // ==========================================
-
-                resolve();
-            }
-        );
-
-
-        // ==========================================
-        // Jika menggunakan backend
-        // ambil File TIF + WEBP
-        // ==========================================
-
-        if (
-            !hasConvert &&
-            hasPathTif
-        ) {
-
-            const responsewebp =
-                await apiFetch(`${url}.webp`);
-
-            if (!responsewebp.ok) {
-
-                throw new Error(
-                    "WEBP tidak ditemukan"
-                );
-            }
-
-
-            const blobwebp =
-                await responsewebp.blob();
-
-            selectedTifConvert =
-                new File(
-                    [blobwebp],
-                    "gambar.webp",
-                    {
-                        type: blobwebp.type
-                    }
-                );
-
-
-            const responsetif =
-                await apiFetch(`${url}.tif`);
-
-            if (!responsetif.ok) {
-
-                throw new Error(
-                    "TIF tidak ditemukan"
-                );
-            }
-
-
-            const blobtif =
-                await responsetif.blob();
-
-            selectedTif =
-                new File(
-                    [blobtif],
-                    "gambar.tif",
-                    {
-                        type: blobtif.type
-                    }
-                );
+            const blob = await response.blob();
+            convert = new File([blob], "gambar.webp", { type: blob.type });
         }
 
+        selectedTifConvert = convert;
+        selectedTif = stiker.selectedTif ?? null;   // TIF lama tidak diunduh
+
+        if (!await pasangPreview(convert)) return;
 
     } catch (error) {
-
         console.error(error);
-
-        showToast(
-            `Gambar ${stiker.kodeStiker} Tidak Ditemukan!!`,
-            "error"
-        );
-
+        showToast(`Gambar ${stiker.kodeStiker} Tidak Ditemukan!!`, "error");
         return;
     }
-
-
     // ==================================================
     // OFFSET
     // ==================================================
 
-    if (
-        stiker.offsetX !== 0 ||
-        stiker.offsetY !== 0
-    ) {
+    if (stiker.lebarKertas > 0) {
 
         offsetX =
             stiker.offsetX;
@@ -1308,7 +1175,7 @@ function resizeCanvas() {
         workspace.clientHeight;
 
 
-    drawLayout();
+    renderLayout();
 }
 window.addEventListener(
     "resize",
@@ -1362,6 +1229,13 @@ function updateStatus() {
 
 // DRAW
 function drawLayout() {
+    if (frameGambar) return;
+    frameGambar = requestAnimationFrame(() => {
+        frameGambar = 0;
+        renderLayout();
+    });
+}
+function renderLayout() {
 
     if (!ctx || !canvas) {
         return;
@@ -1500,7 +1374,7 @@ function drawLayout() {
     // ----------------------------------------------
 
     if (
-        gambar.complete &&
+        gambar &&
         imageWidthMM > 0 &&
         imageHeightMM > 0
     ) {
@@ -1933,58 +1807,14 @@ async function processTifFile(file) {
         // TAMPILKAN WEBP
         // ==================================================
 
-        const webpUrl =
-            URL.createObjectURL(
-                selectedTifConvert
-            );
+        if (!await pasangPreview(selectedTifConvert)) return;
 
+        imageWidthMM = metadataFile.imageWidthMM;
+        imageHeightMM = metadataFile.imageHeightMM;
 
-        gambar = new Image();
-
-
-        gambar.onload = () => {
-
-            // Ukuran gambar dari metadata
-            imageWidthMM =
-                metadataFile.imageWidthMM;
-
-            imageHeightMM =
-                metadataFile.imageHeightMM;
-
-
-            // Letakkan gambar di tengah kertas
-            resetOffset();
-
-            // Reset zoom / view
-            resetView();
-
-
-            updateStatus();
-
-            drawLayout();
-
-
-            // Object URL sudah tidak diperlukan
-            URL.revokeObjectURL(
-                webpUrl
-            );
-        };
-
-
-        gambar.onerror = () => {
-
-            URL.revokeObjectURL(
-                webpUrl
-            );
-
-            showToast(
-                "Gagal menampilkan gambar WEBP",
-                "error"
-            );
-        };
-
-
-        gambar.src = webpUrl;
+        resetOffset();
+        resetView();
+        drawLayout();
 
 
     } catch (error) {
@@ -2096,6 +1926,7 @@ async function uploadFileTif(kodeStiker){
 // EXPORT
 window.initPopupLayoutCetak = initPopupLayoutCetak;
 window.showPopupLayoutCetak = showPopupLayoutCetak;
+window.processTifFile = processTifFile;
 window.closeLayout = closeLayout;
 window.resetLayout = resetLayout;
 window.ubahKertas = updatePaper;

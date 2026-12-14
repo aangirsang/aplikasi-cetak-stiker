@@ -144,6 +144,13 @@
 }
 
 /* ----------------- IMAGE ----------------- */
+
+.form-stiker-tengah .desain-item{
+    height: 18.1rem;
+    padding: .5rem;
+}
+.form-stiker-tengah .gambar-picker { height: 100%; }
+
 .preview-img{
     width: 100%;
     height: 17.5rem;
@@ -253,11 +260,17 @@
     min-height: 0;
 
     display: flex;
-    justify-content: center;
-    align-items: center;
+    align-items: stretch;      /* anak memenuhi tinggi */
 
-    background: var(--color-background);
     border: var(--border-button);
+
+    padding: 0;
+}
+
+.form-stiker-kanan > * {
+    flex: 1;                   /* anak memenuhi lebar */
+    min-width: 0;
+    min-height: 0;
 }
 
 
@@ -343,7 +356,6 @@
     z-index: 3;
 }
 
-.preview-gambar-1,
 .preview-gambar-2{
 
     pointer-events: auto;

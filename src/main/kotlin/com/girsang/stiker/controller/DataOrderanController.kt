@@ -7,6 +7,9 @@ import com.girsang.stiker.model.dto.response.DataTabelOrderanResponse
 import com.girsang.stiker.model.dto.response.DataTabelOrderanRinciResponse
 import com.girsang.stiker.model.dto.response.OrderanTabelPageResponse
 import com.girsang.stiker.model.dto.response.OrderanTabelResponse
+import com.girsang.stiker.model.dto.response.PageOrderRinciResponse
+import com.girsang.stiker.model.dto.response.PageRekapStikerOrderResponse
+import com.girsang.stiker.model.dto.response.PageRekapUmkmOrderResponse
 import com.girsang.stiker.model.dto.response.download.orderan.RekapOrderanBulananResponse
 import com.girsang.stiker.service.orderan.DataOrderanService
 import com.girsang.stiker.service.orderan.LaporanOrderanService
@@ -156,4 +159,43 @@ class DataOrderanController(
     @GetMapping("/{id}/rincian")
     fun rincian(@PathVariable id: String): ResponseEntity<List<DataTabelOrderanRinciResponse>> =
     ResponseEntity.ok(serviceOrder.rincian(id))
+
+    @GetMapping("/data-tabel-rinci")
+    fun tabelOrderRinci(
+        @RequestParam(required = false) orderId: String?,
+        @RequestParam(required = false) stikerId: String?,
+        @RequestParam(required = false) umkmId: String?,
+        @RequestParam(required = false) awal: Long?,
+        @RequestParam(required = false) akhir: Long?,
+        @RequestParam(required = false) kata: String?,
+        @RequestParam(required = false) sort: String?,
+        @RequestParam(defaultValue = "0") page: Int,
+        @RequestParam(defaultValue = "20") size: Int
+    ): PageOrderRinciResponse {
+        return serviceOrder.tabelOrderRinci(orderId, stikerId, umkmId, awal, akhir, kata, sort, page, size)
+    }
+
+    @GetMapping("/data-rekap-umkm")
+    fun tabelRekapOrderUmkm(
+        @RequestParam(required = false) awal: Long?,
+        @RequestParam(required = false) akhir: Long?,
+        @RequestParam(required = false) kata: String?,
+        @RequestParam(required = false) sort: String?,
+        @RequestParam(defaultValue = "0") page: Int,
+        @RequestParam(defaultValue = "20") size: Int
+    ): PageRekapUmkmOrderResponse {
+        return serviceOrder.tabelRekapOrderUmkm(awal, akhir, kata, sort, page, size)
+    }
+
+    @GetMapping("/data-rekap-stiker")
+    fun tabelRekapOrderStiker(
+        @RequestParam(required = false) awal: Long?,
+        @RequestParam(required = false) akhir: Long?,
+        @RequestParam(required = false) kata: String?,
+        @RequestParam(required = false) sort: String?,
+        @RequestParam(defaultValue = "0") page: Int,
+        @RequestParam(defaultValue = "20") size: Int
+    ): PageRekapStikerOrderResponse {
+        return serviceOrder.tabelRekapOrderStiker(awal, akhir, kata, sort, page, size)
+    }
 }

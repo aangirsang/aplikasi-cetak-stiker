@@ -40,7 +40,8 @@ const tabelStiker = buatViewTabel({
         nama: "Data_Stiker",
         header: ["No", "Nama AnyCut", "Nama Usaha", "Nama Stiker", "Ukuran", "Status"],
         baris : (r, i) => [i + 1, csvTeks(r.namaAnycut), csvTeks(r.namaUsaha), csvTeks(r.namaStiker),
-            csvTeks(r.ukuran), csvTeks(r.status ? "aktif" : "non-aktif")]
+            csvTeks(doubleRapi(r.panjang) + " x " + doubleRapi(r.lebar)),
+            csvTeks(r.status ? "aktif" : "non-aktif")]
     }
 });
 const listStiker = buatViewList({
@@ -133,7 +134,7 @@ function pasangSelectTampilanStiker() {
         "tampilan-stiker",
         [
             { value: "tabel", label: "Tampilan Tabel" },
-            { value: "list",  label: "Tampilan List" }
+            { value: "list",  label: "Tampilan Kotak" }
         ],
         gantiTampilanStiker,
         0
@@ -254,56 +255,64 @@ async function hapusDataStiker(id) {
 
 
 // DOWNLOAD DATA
+async function ambilSemuaDataStiker(view) {
+    const UKURAN = 100;
+    const semua = [];
+    let page = 1;
+    let totalPages = 1;
+
+    do {
+        const response = await apiFetch(
+            `${view.endpoint}?${bangunQueryFilter(page, UKURAN, view.sort(), filterStiker)}`);
+        if (!response.ok) throw new Error("Gagal mengambil data untuk didownload!");
+
+        const hasil = bacaResponsePage(await response.json());
+        semua.push(...hasil.items);
+        totalPages = hasil.totalPages;
+        page++;
+    } while (page <= totalPages);
+
+    return semua;
+}
 async function downloadDataStiker() {
-    const data = await fetchDataStiker();
+    const view = tabelStiker;
+    if (!view?.download) return;
 
-    const sortedData = [...data].sort((a, b) =>
-        a.kodeStiker.localeCompare(b.kodeStiker, undefined, {
-            numeric: true,
-            sensitivity: "base"
-        })
-    );
+    const { nama, header, baris } = view.download;
+    await showLoading(`Download ${nama.replaceAll("_", " ")}..`);
 
-    const header = [
-        "No",
-        "Kode Stiker",
-        "Nama Usaha",
-        "Nama Stiker",
-        "Ukuran Panjang",
-        "Ukuran Lebar",
-        "Status"
-    ];
+    try {
+        const data = await ambilSemuaDataStiker(view);   // di downloadDataPembelian
+        if (!data.length) {
+            showToast("Tidak ada data untuk didownload", "error");
+            return;
+        }
 
-    const rows = sortedData.map((item, index) => [
-        index + 1,
-        item.kodeStiker,
-        item.namaUsaha,
-        item.namaStiker,
-        formatAngkaDownload(item.panjang),
-        formatAngkaDownload(item.lebar),
-        item.status ? "aktif" : "non-aktif"
-    ]);
+        const csv = [
+            header,
+            ...data.map(baris),
+            [],
+            [`Didownload pada tanggal: ${formatTanggal(new Date())}`]
+        ]
+            .map(row => row.join(PEMISAH_CSV))
+            .join("\n");
 
-    const csv = [
-        header,
-        ...rows
-    ]
-        .map(row => row.join("|"))
-        .join("\n");
+        // Nama file ikut rentang tanggal filter bila ada
+        let namaFile = nama;
 
-    const blob = new Blob(
-        ["\uFEFF" + csv],
-        {type: "text/csv;charset=utf-8;"}
-    );
-
-    const url = URL.createObjectURL(blob);
-
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "Data_Stiker.csv";
-    a.click();
-
-    URL.revokeObjectURL(url);
+        const url = URL.createObjectURL(
+            new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" }));
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `${namaFile}.csv`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (error) {
+        console.error(error);
+        showToast(error.message, "error");
+    } finally {
+        await hideLoading();
+    }
 }
 
 window.destroyDataStiker = destroyDataStiker;

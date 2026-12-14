@@ -43,6 +43,9 @@ function bangunQueryFilter(page, size, sort = null, filter = {}) {
     const params = new URLSearchParams({ page: page - 1, size });
 
     if (sort) params.set("sort", `${sort.field},${sort.arah}`);
+    if (filter.stikerId) params.set("stikerId", filter.stikerId);
+    if (filter.umkmId) params.set("umkmId", filter.umkmId);
+    if (filter.orderId) params.set("orderId", filter.orderId);
 
     if (filter.awal || filter.akhir) {
         const awal = new Date(filter.awal || filter.akhir);
@@ -64,7 +67,8 @@ function bacaResponsePage(json) {
     return {
         items:         json.content ?? [],
         totalElements: json.page?.totalElements ?? json.totalElements ?? 0,
-        totalPages:    json.page?.totalPages    ?? json.totalPages    ?? 0
+        totalPages:    json.page?.totalPages    ?? json.totalPages    ?? 0,
+        totalCetak:    json.totalCetak    ?? 0
     };
 }
 
@@ -122,7 +126,7 @@ function hitungBarisTabel(tbodyId, cadangan) {
 function buatViewTabel({ key, judul, viewId, tbodyId, endpoint, label, kolom,
                            htmlBaris, setelahRender, download,
                            filter = {}, sortDefault = null,
-                           idTotal = null, idPagination = "pagination" }) {
+                           cetakTotal = null, idTotal = null, idPagination = "pagination" }) {
     let page = 1;
     let rows = 10;
     let reqId = 0;
@@ -158,6 +162,9 @@ function buatViewTabel({ key, judul, viewId, tbodyId, endpoint, label, kolom,
             tbody().innerHTML = hasil.items.length
                 ? hasil.items.map(htmlBaris).join("")
                 : `<tr><td colspan="${kolom}">Tidak ada data</td></tr>`;
+
+            const ctTotal = cetakTotal && getEl(cetakTotal);
+            if (ctTotal) ctTotal.textContent = `Total Cetak ${label}: ${hasil.totalCetak}`;
 
             const elTotal = idTotal && getEl(idTotal);
             if (elTotal) elTotal.textContent = `Total ${label}: ${hasil.totalElements}`;

@@ -56,6 +56,8 @@ function buatPickerGambar({ idGambar, idFileInput, gambarKosong, idContainer = n
                               sisiMaks = 800, kualitas = 0.8,
                               ubah = f => convertToWebp(f, sisiMaks, kualitas),
                               tampilkan = lihatGambarPenuh,
+                              aksiTambahan = {},   // { namaAksi: fungsi }
+                              saatDrop = null,     // pengganti perilaku drop bawaan
                               pelepas = null }) {
     const img       = () => getEl(idGambar);
     const input     = () => getEl(idFileInput);
@@ -187,7 +189,15 @@ function buatPickerGambar({ idGambar, idFileInput, gambarKosong, idContainer = n
         const tombol = e.target.closest("[data-gambar-aksi]");
         if (!tombol || !container().contains(tombol)) return;
 
-        const aksi = { menu: toggleMenu, pilih, lihat, hapus: reset }[tombol.dataset.gambarAksi];
+        const nama = tombol.dataset.gambarAksi;
+
+        if (nama in aksiTambahan) {   // menu khusus halaman, mis. "layout"
+            tutupMenu();
+            aksiTambahan[nama]();
+            return;
+        }
+
+        const aksi = { menu: toggleMenu, pilih, lihat, hapus: reset }[nama];
         aksi?.();
     });
 
@@ -211,7 +221,9 @@ function buatPickerGambar({ idGambar, idFileInput, gambarKosong, idContainer = n
     pasang(container(), "drop", e => {
         e.preventDefault();
         container().classList.remove("dragover");
-        pakaiFile(e.dataTransfer.files[0]);
+
+        const berkas = e.dataTransfer.files[0];
+        if (berkas) (saatDrop ?? pakaiFile)(berkas);
     });
 
     reset();   // keadaan awal

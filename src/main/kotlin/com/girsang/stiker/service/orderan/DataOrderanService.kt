@@ -9,6 +9,9 @@ import com.girsang.stiker.model.dto.response.DataTabelOrderanResponse
 import com.girsang.stiker.model.dto.response.DataTabelOrderanRinciResponse
 import com.girsang.stiker.model.dto.response.OrderanTabelPageResponse
 import com.girsang.stiker.model.dto.response.PageInfo
+import com.girsang.stiker.model.dto.response.PageOrderRinciResponse
+import com.girsang.stiker.model.dto.response.PageRekapStikerOrderResponse
+import com.girsang.stiker.model.dto.response.PageRekapUmkmOrderResponse
 import com.girsang.stiker.model.entity.DataOrderan
 import com.girsang.stiker.model.entity.DataOrderanRinci
 import com.girsang.stiker.model.mapper.DataOrderanMapper
@@ -19,6 +22,8 @@ import com.girsang.stiker.repository.DataStikerRepository
 import com.girsang.stiker.repository.DataUmkmRepository
 import com.girsang.stiker.service.persediaan.StokService
 import org.springframework.data.domain.PageRequest
+import org.springframework.data.domain.Pageable
+import org.springframework.data.domain.Sort
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.LocalDate
@@ -260,4 +265,115 @@ class DataOrderanService(
 
     @Transactional(readOnly = true)
     fun rincian(id: String): List<DataTabelOrderanRinciResponse> = repoRinci.findByOrderanId(id).map { mapper.toTabelResponse(it) }
+
+    @Transactional(readOnly = true)
+    fun tabelOrderRinci(
+        orderId: String?,
+        stikerId: String?,
+        umkmId: String?,
+        awal: Long?,
+        akhir: Long?,
+        kata: String?,
+        sortParam: String?,
+        page: Int,
+        size: Int
+    ): PageOrderRinciResponse {
+        val sort = buatSort(
+            sortParam,
+            SORT_ORDER_RINCI,
+            Sort.by(Sort.Direction.DESC, "dataOrderan.tanggal")
+                .and(Sort.by(Sort.Direction.DESC, "id"))
+        )
+        val pageable = PageRequest.of(page.coerceAtLeast(0), size.coerceIn(1, 100), sort)
+        val kataBersih = kata?.trim()?.ifBlank { null }
+
+        val hasil = repoRinci.tabelOrderRinci(orderId, stikerId, umkmId, awal, akhir, kataBersih, pageable)
+
+        return PageOrderRinciResponse(
+            content = hasil.content,
+            page = PageInfo(hasil.size, hasil.number, hasil.totalElements, hasil.totalPages),
+            totalCetak = repoRinci.totalCetakRinci(orderId, stikerId, umkmId, awal, akhir, kataBersih)
+        )
+    }
+
+    @Transactional(readOnly = true)
+    fun tabelRekapOrderUmkm(
+        awal: Long?,
+        akhir: Long?,
+        kata: String?,
+        sortParam: String?,
+        page: Int,
+        size: Int
+    ): PageRekapUmkmOrderResponse {
+        val sort = buatSort(
+            sortParam,
+            SORT_ORDER_UMKM,
+            Sort.by(Sort.Direction.ASC, "dataStiker.dataUmkm.namaUsaha")
+                .and(Sort.by(Sort.Direction.DESC, "id"))
+        )
+        val pageable = PageRequest.of(page.coerceAtLeast(0), size.coerceIn(1, 100), sort)
+        val kataBersih = kata?.trim()?.ifBlank { null }
+
+        val hasil = repoRinci.tabelRekapOrderUmkm(awal, akhir, kataBersih, pageable)
+
+        return PageRekapUmkmOrderResponse(
+            content = hasil.content,
+            page = PageInfo(hasil.size, hasil.number, hasil.totalElements, hasil.totalPages),
+            totalCetak = repoRinci.totalCetakUmkm(awal, akhir, kataBersih)
+        )
+    }
+
+    @Transactional(readOnly = true)
+    fun tabelRekapOrderStiker(
+        awal: Long?,
+        akhir: Long?,
+        kata: String?,
+        sortParam: String?,
+        page: Int,
+        size: Int
+    ): PageRekapStikerOrderResponse {
+        val sort = buatSort(
+            sortParam,
+            SORT_ORDER_STIKER,
+            Sort.by(Sort.Direction.ASC, "dataStiker.namaStiker")
+                .and(Sort.by(Sort.Direction.DESC, "id"))
+        )
+        val pageable = PageRequest.of(page.coerceAtLeast(0), size.coerceIn(1, 100), sort)
+        val kataBersih = kata?.trim()?.ifBlank { null }
+
+        val hasil = repoRinci.tabelRekapOrderStiker(awal, akhir, kataBersih, pageable)
+
+        return PageRekapStikerOrderResponse(
+            content = hasil.content,
+            page = PageInfo(hasil.size, hasil.number, hasil.totalElements, hasil.totalPages),
+            totalCetak = repoRinci.totalCetakStiker(awal, akhir, kataBersih)
+        )
+    }
+
+
+    private fun buatSort(param: String?, peta: Map<String, String>, default: Sort): Sort {
+        val bagian = (param ?: "").split(",")
+        val path = peta[bagian.getOrNull(0)] ?: return default
+        val arah = if (bagian.getOrNull(1).equals("desc", true)) Sort.Direction.DESC else Sort.Direction.ASC
+        return Sort.by(arah, path).and(Sort.by(Sort.Direction.DESC, "id"))
+    }
+
+    private val SORT_ORDER_RINCI = mapOf(
+        "tanggal"       to "dataOrderan.tanggal",
+        "faktur"        to "dataOrderan.faktur",
+        "namaUsaha"     to "dataStiker.dataUmkm.namaUsaha",
+        "namaAnycut"    to "dataStiker.namaAnycut",
+        "namaStiker"    to "dataStiker.namaStiker",
+        "jumlah"        to "jumlah"
+    )
+
+    private val SORT_ORDER_UMKM = mapOf(
+        "namaUsaha"     to "dataStiker.dataUmkm.namaUsaha",
+        "jumlah"        to "jumlah"
+    )
+
+    private val SORT_ORDER_STIKER = mapOf(
+        "namaStiker"    to "dataStiker.namaStiker",
+        "jumlah"        to "jumlah"
+    )
 }

@@ -145,100 +145,57 @@
                     <div class="desain-list">
                         <!-- GAMBAR 1 -->
                         <div class="desain-item">
-                            <button type="button"
-                                    class="menu-btn"
-                                    onclick="toggleMenuImageStiker(this,event)">
-                                <span class="material-symbols-sharp">more_vert</span>
-                            </button>
-
-                            <div class="dropdown-menu">
-                                <div onclick="pilihGambarStiker(1)">Pilih Gambar</div>
-                                <div onclick="hapusGambarStiker(1)">Hapus Gambar</div>
-                                <div onclick="lihatGambarStiker(1)">Lihat Gambar</div>
-                            </div>
-
-                            <!-- PREVIEW -->
-                            <div class="preview-container"
-                                 id="preview-container-1">
-
-                                <div class="loading-spinner"></div>
-
-                                <img
-                                        id="preview-gambar-1"
-                                        class="preview-img"
-                                        src=""
-                                        alt="gambar"
-                                >
-
-                                <input
-                                        type="file"
-                                        id="popup-data-stiker-file-input-1"
-                                        accept="image/*"
-                                        hidden>
+                            <div class="gambar-picker">
+                                <img data-gambar-aksi="lihat" id="gambar-popup-stiker">
+                                <button type="button" class="menu-btn" data-gambar-aksi="menu">
+                                    <span class="material-symbols-sharp">more_vert</span>
+                                </button>
+                                <div class="dropdown-menu">
+                                    <button type="button" data-gambar-aksi="pilih">Pilih Gambar</button>
+                                    <button type="button" data-gambar-aksi="lihat">Lihat Gambar</button>
+                                    <button type="button" data-gambar-aksi="hapus">Hapus Gambar</button>
+                                </div>
+                                <input type="file" id="popup-data-stiker-file-input-1" accept="image/*" hidden>
                             </div>
                         </div>
 
                         <!-- GAMBAR 2 -->
                         <div class="desain-item">
 
-                            <button type="button"
-                                    class="menu-btn"
-                                    onclick="toggleMenuImageStiker(this,event)">
-                                <span class="material-symbols-sharp">more_vert</span>
-                            </button>
-
-                            <div class="dropdown-menu">
-                                <div onclick="pilihGambarStiker(2)">Pilih Gambar</div>
-                                <div onclick="hapusGambarStiker(2)">Hapus Gambar</div>
-                                <div onclick="lihatGambarStiker(2)">Lihat Gambar</div>
-                            </div>
-
-                            <!-- PREVIEW -->
-                            <div class="preview-container"
-                                 id="preview-container-2">
-
-                                <div class="loading-spinner"></div>
-
-                                <img
-                                        id="preview-gambar-2"
-                                        class="preview-img"
-                                        src=""
-                                        alt="gambar"
-                                >
-
-                                <input
-                                        type="file"
-                                        id="popup-data-stiker-file-input-2"
-                                        accept="image/*"
-                                        hidden>
+                            <div class="gambar-picker">
+                                <img data-gambar-aksi="lihat" id="gambar-cetak-popup-stiker">
+                                <button type="button" class="menu-btn" data-gambar-aksi="menu">
+                                    <span class="material-symbols-sharp">more_vert</span>
+                                </button>
+                                <div class="dropdown-menu">
+                                    <button type="button" data-gambar-aksi="layout">Layout Cetak</button>
+                                    <button type="button" data-gambar-aksi="lihat">Lihat Gambar</button>
+                                    <button type="button" data-gambar-aksi="hapus">Hapus Gambar</button>
+                                </div>
+                                <input type="file" id="popup-data-stiker-file-input-cetak" accept="image/*" hidden>
                             </div>
                         </div>
                     </div>
                 </div>
                 <div class="form-stiker-kanan">
-
-                    <div
-                            class="preview-layout-container"
-                            id="preview-layout-container">
-
-                        <div class="preview-paper">
-
-                            <img
-                                    id="preview-layout-gambar"
-                                    class="preview-layout-img"
-                                    src=""
-                                    alt="Preview Layout Cetak"
-                            >
-
-                            <div
-                                    id="preview-garis-bawah"
-                                    class="preview-garis-bawah">
-                            </div>
-
+                    <div class="table-page-container">
+                        <div class="tabel-page-card">
+                            <table class="tbl-data">
+                                <thead>
+                                <tr>
+                                    <th data-urut='tanggal'>Tanggal</th>
+                                    <th data-urut='faktur'>Faktur</th>
+                                    <th data-urut='jumlah'>Jumlah</th>
+                                </tr>
+                                </thead>
+                                <tbody id="tbl-body-data-popup-stiker"></tbody>
+                            </table>
                         </div>
-
+                        <div id="cetak-count" class="pagination-info pagination-right">Total cetak: 0</div>
+                        <div id="pagination-bar" class="pagination-bar">
+                            <div id="pagination-popup-stiker" class="pagination"></div>
+                        </div>
                     </div>
-
                 </div>
             </div>
             <div class="popup-actions">
