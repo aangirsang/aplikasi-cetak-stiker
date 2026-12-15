@@ -3,7 +3,11 @@ let selectedStiker = null;
 let setelahTutupLihatStiker = null;
 
 const filterPopupLihatStiker = { stikerId: "" };
-const pelepasPopupLihatStiker = buatPelepas();
+const pelepasPopupLihatStiker = buatPelepas();        // untuk picker gambar (tidak dilepas saat tutup)
+const pelepasTabelPopupLihatStiker = buatPelepas();   // untuk tabel (dilepas saat tutup)
+
+let gambarPopupLihatStiker = null;
+let gambarPopupLihatStikerCetak = null;
 
 const tabelPopupLihatStiker = buatViewTabel({
     key:      "popup-stiker",
@@ -45,9 +49,6 @@ async function initPopupLihatStiker() {
         html
     );
 
-    setDefaultGambarStiker(1);
-    setDefaultGambarStiker(2);
-
     getEl("tutup-popup-lihat-stiker")
         .addEventListener("click", () => tutupPopupLihatStiker());
 
@@ -57,11 +58,20 @@ async function initPopupLihatStiker() {
         }
     });
 
-    getEl("lihat-stiker-preview-gambar-1")
-        .addEventListener("click", () => lihatGambarStiker(1));
+    // GAMBAR
+    gambarPopupLihatStiker = buatPickerGambar({
+        idGambar: "lihat-stiker-gambar",
+        idFileInput: "input-lihat-stiker-gambar",
+        gambarKosong: noImageStiker,
+        pelepas: pelepasPopupLihatStiker   // samakan dengan nama pelepas halaman ini
+    });
 
-    getEl("lihat-stiker-preview-gambar-2")
-        .addEventListener("click", () => lihatGambarStiker(2));
+    gambarPopupLihatStikerCetak = buatPickerGambar({
+        idGambar: "lihat-stiker-gambar-cetak",
+        idFileInput: "input-lihat-stiker-gambar-cetak",
+        gambarKosong: noImageStiker,
+        pelepas: pelepasPopupLihatStiker
+    });
 }
 
 async function showPopupLihatStiker(id) {
@@ -95,8 +105,8 @@ function bersihDataSttiker(){
     getEl("lihat-stiker-status").textContent = "";
     getEl("lihat-stiker-catatan").textContent = "";
 
-    setPreviewGambarPopupLihatStiker(1, "");
-    setPreviewGambarPopupLihatStiker(2, "");
+    gambarPopupLihatStiker.reset();
+    gambarPopupLihatStikerCetak.reset();
 }
 async function isiDataStiker(id) {
     const response = await apiFetch(`${BASE_URL_STIKER}/${id}`);
@@ -115,9 +125,23 @@ async function isiDataStiker(id) {
     getEl("lihat-stiker-status").textContent = `${selectedStiker.status ? "Aktif" : "Non-Aktif"}`;
     getEl("lihat-stiker-catatan").textContent = selectedStiker.catatan;
 
+    //set gambar
     const path = selectedStiker?.pathTIF ?? "";
-    setPreviewGambarPopupLihatStiker(1, selectedStiker.pathGambar1);
-    setPreviewGambarPopupLihatStiker(2, `${path}.webp`);
+
+    const scrGambarCetak = `${path}.webp`
+            ? `${BASE_URL}${path}.webp`     // gambar lama dari server
+            : "";
+    gambarPopupLihatStiker.setGambar(
+        selectedStiker.pathGambar1 ? `${BASE_URL}${selectedStiker.pathGambar1}` : "",
+        selectedStiker.pathGambar1 ?? ""
+    );
+
+    const pathCetak = selectedStiker.pathTIF ? `${selectedStiker.pathTIF}.webp` : "";
+
+    gambarPopupLihatStikerCetak.setGambar(
+        pathCetak ? `${BASE_URL}${pathCetak}` : "",
+        pathCetak
+    );
 
     await initTabelPopupStiker(selectedStiker);
 }
@@ -128,57 +152,27 @@ async function editDataStiker(id) {
     });
 }
 
-function setPreviewGambarPopupLihatStiker(index, path) {
-    const img = document.getElementById(`lihat-stiker-preview-gambar-${index}`);
-
-    if (path) {
-        img.src = `${BASE_URL}${path}`;
-        img.dataset.path = path;
-    } else {
-        img.src = noImageStiker;
-        img.dataset.path = "";
-    }
-}
-
-//GAMBAR
-function setDefaultGambarStiker(index){
-
-    const img = getEl(`lihat-stiker-preview-gambar-${index}`);
-
-    if(img.src.startsWith("blob:")){
-        URL.revokeObjectURL(img.src);
-    }
-
-    img.src = noImageStiker;
-}
-function lihatGambarStiker(index){
-    const img = document.getElementById(
-        `lihat-stiker-preview-gambar-${index}`
-    );
-
-    if(!img.src || img.src === noImageStiker) return;
-
-    document.getElementById("img-fullscreen").src = img.src;
-
-    showPopupLihatGambar();
-}
-
 //TABEL
 async function initTabelPopupStiker(stiker) {
     destroyTabelPopupStiker();
     filterPopupLihatStiker.stikerId = stiker.id;
 
     const tbody = getEl("tbl-body-data-popup-lihat-stiker");
-    pelepasPopupLihatStiker.pasang(tbody.closest(".tabel-page-card").querySelector("thead"), "click", e => {
-        const th = e.target.closest("th[data-urut]");
-        if (th) tabelPopupLihatStiker.urut(th.dataset.urut);
-    });
+    pelepasTabelPopupLihatStiker.pasang(
+        tbody.closest(".tabel-page-card").querySelector("thead"),
+        "click",
+        e => {
+            const th = e.target.closest("th[data-urut]");
+            if (th) tabelPopupLihatStiker.urut(th.dataset.urut);
+        }
+    );
 
     await tabelPopupLihatStiker.load();
 }
+
 function destroyTabelPopupStiker() {
     tabelPopupLihatStiker.destroy();
-    pelepasPopupLihatStiker.lepasSemua();
+    pelepasTabelPopupLihatStiker.lepasSemua();
 }
 
 

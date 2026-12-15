@@ -157,6 +157,30 @@
 
         grid-template-columns: 1fr;
     }
+
+
+    .popup-lihat-stiker-grid {
+
+        width: 100%;
+
+        grid-template-columns: repeat(1, minmax(0, 1fr));
+
+        height: auto;
+
+        min-height: 0;
+    }
+
+
+    .popup-lihat-stiker-data,
+    .popup-lihat-stiker-gambar,
+    .popup-lihat-stiker-tabel {
+
+        width: 100%;
+
+        height: auto;
+
+        min-height: 0;
+    }
 }
 
 @media screen and (max-width: 1000px) {
@@ -246,10 +270,7 @@
         min-width: 0;
     }
 
-    .popup-lihat-stiker-grid {
-        grid-template-columns: 1fr;
-        height: auto;
-    }
+
 
     .popup-lihat-stiker-data,
     .popup-lihat-stiker-gambar {

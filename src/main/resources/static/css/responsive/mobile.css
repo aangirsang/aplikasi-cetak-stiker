@@ -862,51 +862,6 @@
        LIHAT STIKER
        ===================================================== */
 
-    .popup-lihat-stiker-grid {
-
-        width: 100%;
-
-        grid-template-columns: 1fr;
-
-        height: auto;
-
-        min-height: 0;
-    }
-
-
-    .popup-lihat-stiker-data,
-    .popup-lihat-stiker-gambar {
-
-        width: 100%;
-
-        height: auto;
-
-        min-height: 0;
-    }
-
-
-    .lihat-stiker-desain-item-1,
-    .lihat-stiker-desain-item-2 {
-
-        width: 100%;
-
-        height: auto;
-
-        min-height: 12rem;
-    }
-
-
-    .lihat-stiker-desain-item-1 img,
-    .lihat-stiker-desain-item-2 img {
-
-        width: 100%;
-
-        height: auto;
-
-        max-height: 60vh;
-    }
-
-
     /* =====================================================
        LAYOUT CETAK
        ===================================================== */

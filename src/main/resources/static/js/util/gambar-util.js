@@ -167,6 +167,7 @@ function buatPickerGambar({ idGambar, idFileInput, gambarKosong, idContainer = n
     }
 
     function lihat() {
+        console.log("lihat dipanggil, kosong =", kosong);
         if (kosong) return;
         tampilkan(img().src);
         tutupMenu();
