@@ -54,6 +54,31 @@
     box-shadow: var(--box-shadow-button);
 }
 
+.pagination-mini {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+}
+
+.pagination-mini button {
+    min-width: 28px;
+    height: 28px;
+    padding: 0 6px;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.pagination-mini button:disabled {
+    opacity: .4;
+    cursor: default;
+}
+
+.pagination-mini span {
+    padding: 0 6px;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
 /* Flatpickr */
 .flatpickr-calendar{
     font-size: 14px;

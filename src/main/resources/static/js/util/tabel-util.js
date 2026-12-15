@@ -126,7 +126,7 @@ function hitungBarisTabel(tbodyId, cadangan) {
 function buatViewTabel({ key, judul, viewId, tbodyId, endpoint, label, kolom,
                            htmlBaris, setelahRender, download,
                            filter = {}, sortDefault = null,
-                           cetakTotal = null, idTotal = null, idPagination = "pagination" }) {
+                           cetakTotal = null, idTotal = null, idPagination = null, idPaginationMini = null }) {
     let page = 1;
     let rows = 10;
     let reqId = 0;
@@ -170,7 +170,10 @@ function buatViewTabel({ key, judul, viewId, tbodyId, endpoint, label, kolom,
             if (elTotal) elTotal.textContent = `Total ${label}: ${hasil.totalElements}`;
 
             tandaiHeader();
-            loadPagination(idPagination, hasil.totalElements, page, rows, pindahHalaman);
+            if(idPagination) loadPagination(idPagination, hasil.totalElements, page, rows, pindahHalaman);
+
+            if(idPaginationMini) loadPaginationMini(idPaginationMini, hasil.totalElements, page, rows, pindahHalaman);
+
             setelahRender?.(hasil.items);
 
             // Tinggi baris asli baru diketahui setelah terisi: ukur ulang sekali

@@ -11,7 +11,7 @@
     border-radius: 12px;
     background: var(--color-background);
 
-    width: 90rem;
+    width: 60rem;
     max-width: 95vw;
 
     height: 52rem;
@@ -30,7 +30,7 @@
 
 .form-stiker-grid {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 1.6rem;
 
     height: auto;
@@ -46,8 +46,7 @@
 }
 
 .form-stiker-kiri,
-.form-stiker-tengah,
-.form-stiker-kanan {
+.form-stiker-tengah {
     display: flex;
     flex-direction: column;
 
@@ -249,30 +248,6 @@
 #popup-data-stiker-barang{
     cursor: pointer;
 }
-
-/* =========================================================
-   PREVIEW LAYOUT CETAK
-   ========================================================= */
-
-.form-stiker-kanan {
-    width: 100%;
-    min-width: 0;
-    min-height: 0;
-
-    display: flex;
-    align-items: stretch;      /* anak memenuhi tinggi */
-
-    border: var(--border-button);
-
-    padding: 0;
-}
-
-.form-stiker-kanan > * {
-    flex: 1;                   /* anak memenuhi lebar */
-    min-width: 0;
-    min-height: 0;
-}
-
 
 /* =========================================================
    CONTAINER

@@ -12,6 +12,7 @@ const tabelRiwayat = buatViewTabel({
     tbodyId:  "tbl-body-data-riwayat-stok",
     endpoint: `${BASE_URL_RIWAYAT}/data-tabel`,
     label:    "riwayat",
+    idPagination: "pagination",
     kolom:    6,
     filter:   filterRiwayat,
     sortDefault: { field: "tanggal", arah: "desc" },   // samakan dengan default backend

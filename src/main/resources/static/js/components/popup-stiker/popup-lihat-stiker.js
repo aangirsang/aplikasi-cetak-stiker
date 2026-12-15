@@ -2,6 +2,29 @@ let selectedStiker = null;
 
 let setelahTutupLihatStiker = null;
 
+const filterPopupLihatStiker = { stikerId: "" };
+const pelepasPopupLihatStiker = buatPelepas();
+
+const tabelPopupLihatStiker = buatViewTabel({
+    key:      "popup-stiker",
+    tbodyId:  "tbl-body-data-popup-lihat-stiker",
+    idPaginationMini: "pagination-popup-lihat-stiker",
+    endpoint: `${BASE_URL_ORDERAN}/data-tabel-rinci`,
+    label:    "Stiker",
+    kolom:    3,
+    filter:   filterPopupLihatStiker,
+    sortDefault: { field: "dataOrderan.tanggal", arah: "asc" },   // samakan dengan default backend
+    cetakTotal:  "cetak-count",                           // samakan dengan id elemen total di HTML
+
+    htmlBaris: item => `
+
+        <tr class="barang-row">
+            <td>${formatTanggalTanpaJam(item.tanggal)}</td>
+            <td>${escHtml(item.faktur)}</td>
+            <td>${escHtml(item.jumlah)}</td>
+        </tr>`,
+});
+
 async function initPopupLihatStiker() {
     await initPopupLihatGambar();
     await initPopupDataStiker();
@@ -59,6 +82,7 @@ function tutupPopupLihatStiker() {
         .classList.remove("show");
 
     document.dispatchEvent(new CustomEvent("lihat-stiker:ditutup"));
+    destroyTabelPopupStiker();
 }
 
 
@@ -94,6 +118,8 @@ async function isiDataStiker(id) {
     const path = selectedStiker?.pathTIF ?? "";
     setPreviewGambarPopupLihatStiker(1, selectedStiker.pathGambar1);
     setPreviewGambarPopupLihatStiker(2, `${path}.webp`);
+
+    await initTabelPopupStiker(selectedStiker);
 }
 async function editDataStiker(id) {
     await showPopupStiker(id, async (savedId) => {
@@ -136,6 +162,25 @@ function lihatGambarStiker(index){
 
     showPopupLihatGambar();
 }
+
+//TABEL
+async function initTabelPopupStiker(stiker) {
+    destroyTabelPopupStiker();
+    filterPopupLihatStiker.stikerId = stiker.id;
+
+    const tbody = getEl("tbl-body-data-popup-lihat-stiker");
+    pelepasPopupLihatStiker.pasang(tbody.closest(".tabel-page-card").querySelector("thead"), "click", e => {
+        const th = e.target.closest("th[data-urut]");
+        if (th) tabelPopupLihatStiker.urut(th.dataset.urut);
+    });
+
+    await tabelPopupLihatStiker.load();
+}
+function destroyTabelPopupStiker() {
+    tabelPopupLihatStiker.destroy();
+    pelepasPopupLihatStiker.lepasSemua();
+}
+
 
 window.showPopupLihatStiker = showPopupLihatStiker;
 window.tutupPopupLihatStiker = tutupPopupLihatStiker;

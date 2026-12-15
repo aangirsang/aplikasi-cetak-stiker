@@ -11,6 +11,7 @@ const tabelStiker = buatViewTabel({
     tbodyId:  "tbl-body-data-stiker",
     endpoint: `${BASE_URL_STIKER}/data-tabel`,
     label:    "stiker",
+    idPagination: "pagination",
     kolom:    5,
     filter:   filterStiker,
     sortDefault: { field: "dataUmkm.namaUsaha", arah: "asc" },   // samakan dengan default backend

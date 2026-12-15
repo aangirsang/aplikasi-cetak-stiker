@@ -17,6 +17,7 @@ const tabelPengguna = buatViewTabel({
     tbodyId:  "tbl-body-data-pengguna",
     endpoint: `${BASE_URL_PENGGUNA}/data-tabel`,
     label:    "Pengguna",
+    idPagination: "pagination",
     kolom:    5,
     filter:   filterPengguna,
     sortDefault: { field: "namaLengkap", arah: "asc" },   // samakan dengan default backend

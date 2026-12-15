@@ -11,6 +11,7 @@ const tabelBarangRusak = buatViewTabel({
     tbodyId:  "tbl-body-data-barang-rusak",
     endpoint: `${BASE_URL_BARANG_RUSAK}/data-tabel`,
     label:    "barang rusak",
+    idPagination: "pagination",
     kolom:    4,
     filter:   filterBarangRusak,
     sortDefault: { field: "tanggal", arah: "desc" },   // samakan dengan default backend

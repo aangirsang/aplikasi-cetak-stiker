@@ -23,6 +23,7 @@ const tabelUmkm = buatViewTabel({
     tbodyId:  "tbl-body-data-umkm",
     endpoint: `${BASE_URL_UMKM}/data-tabel`,
     label:    "UMKM",
+    idPagination: "pagination",
     kolom:    5,
     filter:   filterUmkm,
     sortDefault: { field: "namaUsaha", arah: "asc" },

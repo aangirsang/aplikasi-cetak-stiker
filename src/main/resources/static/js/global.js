@@ -208,6 +208,49 @@ function loadPagination(id, totalData, currentPage, rowsPerPage, callback) {
     );
 }
 
+function loadPaginationMini(id, totalData, currentPage, rowsPerPage, callback) {
+    const pagination = getEl(id);
+    if (!pagination) return;
+
+    pagination._onChange = callback;
+
+    if (!pagination._terpasang) {
+        pagination._terpasang = true;
+        pagination.addEventListener("click", e => {
+            const btn = e.target.closest("button[data-page]");
+            if (!btn || btn.disabled) return;
+            pagination._onChange?.(Number(btn.dataset.page));
+        });
+    }
+
+    const totalPages = Math.max(1, Math.ceil(totalData / rowsPerPage));
+
+    pagination.classList.add("pagination-mini");
+    pagination.innerHTML = "";
+
+    function createButton(text, page, disabled, label) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = text;
+        button.dataset.page = page;
+        button.disabled = disabled;
+        button.title = label;
+        button.setAttribute("aria-label", label);
+        return button;
+    }
+
+    const info = document.createElement("span");
+    info.textContent = `${currentPage} / ${totalPages}`;
+
+    pagination.append(
+        createButton("«", 1, currentPage === 1, "Halaman pertama"),
+        createButton("‹", currentPage - 1, currentPage === 1, "Halaman sebelumnya"),
+        info,
+        createButton("›", currentPage + 1, currentPage === totalPages, "Halaman berikutnya"),
+        createButton("»", totalPages, currentPage === totalPages, "Halaman terakhir")
+    );
+}
+
 function togglePassword(inputId, button) {
     const input = document.getElementById(inputId);
     const icon = button.querySelector("span");

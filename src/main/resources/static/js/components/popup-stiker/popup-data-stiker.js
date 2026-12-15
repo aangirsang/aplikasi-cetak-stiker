@@ -23,27 +23,7 @@ let gambarPopupStikerCetak = null;
 
 let urlPreviewStiker = null;
 
-const filterPopupStiker = { stikerId: "" };
 
-const tabelPopupStiker = buatViewTabel({
-    key:      "popup-stiker",
-    tbodyId:  "tbl-body-data-popup-stiker",
-    idPagination: "pagination-popup-stiker",
-    endpoint: `${BASE_URL_ORDERAN}/data-tabel-rinci`,
-    label:    "Stiker",
-    kolom:    3,
-    filter:   filterPopupStiker,
-    sortDefault: { field: "dataOrderan.tanggal", arah: "asc" },   // samakan dengan default backend
-    cetakTotal:  "cetak-count",                           // samakan dengan id elemen total di HTML
-
-    htmlBaris: item => `
-
-        <tr class="barang-row">
-            <td>${formatTanggalTanpaJam(item.tanggal)}</td>
-            <td>${escHtml(item.faktur)}</td>
-            <td>${escHtml(item.jumlah)}</td>
-        </tr>`,
-});
 
 async function initPopupDataStiker() {
     // cek agar tidak dimuat dua kali
@@ -174,7 +154,6 @@ async function isiDataStiker(stiker) {
     await showLoading("Memuat Data Stiker...");
 
     try {
-        await initTabelPopupStiker(stiker);
         kodeDiedit = true;
 
         selectedPopupDataStiker = stiker;
@@ -231,7 +210,6 @@ async function isiDataStiker(stiker) {
 }
 function tutupPopupStiker() {
     getEl("popup-data-stiker").classList.remove("show");
-    destroyTabelPopupStiker();
 }
 function toggleMenuImageStiker(button){
     const current = button.nextElementSibling;
@@ -339,25 +317,6 @@ function setKode() {
         ? `${selectedUmkm.namaUsaha}-${nama}`
         : "";
 }
-
-//TABEL
-async function initTabelPopupStiker(stiker) {
-    destroyTabelPopupStiker();
-    filterPopupStiker.stikerId = stiker.id;
-
-    const tbody = getEl("tbl-body-data-popup-stiker");
-    pelepasPopupStiker.pasang(tbody.closest(".tabel-page-card").querySelector("thead"), "click", e => {
-        const th = e.target.closest("th[data-urut]");
-        if (th) tabelPopupStiker.urut(th.dataset.urut);
-    });
-
-    await tabelPopupStiker.load();
-}
-function destroyTabelPopupStiker() {
-    tabelPopupStiker.destroy();
-    pelepasPopupStiker.lepasSemua();
-}
-
 
 // GAMBAR
 function dropFileTif(berkas) {

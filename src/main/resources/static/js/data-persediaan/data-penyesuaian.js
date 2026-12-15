@@ -16,6 +16,7 @@ const tabelPenyesuaian = buatViewTabel({
     tbodyId:  "tbl-body-data-penyesuaian",
     endpoint: `${BASE_URL_PENYESUAIAN}/data-tabel`,
     label:    "penyesuaian",
+    idPagination: "pagination",
     kolom:    6,
     filter:   filterPenyesuaian,
     sortDefault: { field: "tanggal", arah: "desc" },   // samakan dengan default backend

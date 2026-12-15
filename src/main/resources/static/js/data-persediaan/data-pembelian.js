@@ -81,6 +81,7 @@ const viewDataPembelian = buatViewTabel({
     tbodyId:  "tbl-body-data-pembelian",
     endpoint: `${BASE_URL_PEMBELIAN}/data-tabel`,
     label:    "Pembelian",
+    idPagination: "pagination",
     kolom:    4,
     sortDefault: { field: "tanggal", arah: "desc" },
     htmlBaris:     htmlBarisPembelian,
@@ -99,6 +100,7 @@ const viewPembelianRinci = buatViewTabel({
     tbodyId:  "tbl-body-view-pembelian-rinci",
     endpoint: `${BASE_URL_PEMBELIAN}/data-tabel-rinci`,
     label:    "Rincian",
+    idPagination: "pagination",
     kolom:    5,
     sortDefault: { field: "tanggal", arah: "desc" },
     htmlBaris: r => `
@@ -123,6 +125,7 @@ const viewRekap = buatViewTabel({
     tbodyId:  "tbl-body-view-rekap",
     endpoint: `${BASE_URL_PEMBELIAN}/data-tabel-rekap`,
     label:    "Barang",
+    idPagination: "pagination",
     kolom:    2,
     sortDefault: { field: "jumlah", arah: "desc" },
     htmlBaris: r => `
