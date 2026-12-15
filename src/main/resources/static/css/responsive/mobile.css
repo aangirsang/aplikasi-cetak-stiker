@@ -683,38 +683,6 @@
 
 
     /* =====================================================
-       DATA PENYESUAIAN
-       ===================================================== */
-
-    .content-data-penyesuaian-bawah {
-
-        width: 100%;
-
-        min-width: 0;
-
-        grid-template-columns: 1fr;
-    }
-
-
-    .content-data-penyesuaian-bawah-kiri,
-    .content-data-penyesuaian-bawah-kanan {
-
-        width: 100%;
-
-        height: auto;
-
-        min-height: 0;
-    }
-
-
-    .data-penyesuaian .image-box {
-
-        height:
-                clamp(15rem, 35vh, 21rem);
-    }
-
-
-    /* =====================================================
        DATA PEMBELIAN
        ===================================================== */
 
