@@ -174,7 +174,7 @@ interface DataOrderanRinciRepository: JpaRepository<DataOrderanRinci, String> {
             GROUP BY u.id, u.namaUsaha
         """,
         countQuery = """
-            SELECT COUNT(r)
+            SELECT COUNT(DISTINCT u.id)
             FROM DataOrderanRinci r
             JOIN r.dataOrderan o
             JOIN r.dataStiker s
@@ -195,26 +195,30 @@ interface DataOrderanRinciRepository: JpaRepository<DataOrderanRinci, String> {
     @Query(
         value = """
             SELECT new com.girsang.stiker.model.dto.response.TabelRekapStikerOrderResponse(
-                s.id, s.namaStiker, SUM(r.jumlah)
+                s.id, s.namaAnycut, u.namaUsaha, s.namaStiker, SUM(r.jumlah)
             )
             FROM DataOrderanRinci r
             JOIN r.dataOrderan o
             JOIN r.dataStiker s
+            JOIN s.dataUmkm u
             WHERE (:awal IS NULL OR o.tanggal >= :awal)
                 AND (:akhir IS NULL OR o.tanggal <= :akhir)
                 AND (:kata IS NULL
-                   OR LOWER(s.namaStiker) LIKE LOWER(CONCAT('%', :kata, '%')))
+                   OR LOWER(s.namaStiker) LIKE LOWER(CONCAT('%', :kata, '%'))
+                    OR LOWER(u.namaUsaha) LIKE LOWER(CONCAT('%', :kata, '%')))
             GROUP BY s.id, s.namaStiker
         """,
         countQuery = """
-            SELECT COUNT(r)
+            SELECT COUNT(DISTINCT s.id)
             FROM DataOrderanRinci r
             JOIN r.dataOrderan o
             JOIN r.dataStiker s
+            JOIN s.dataUmkm u
             WHERE (:awal IS NULL OR o.tanggal >= :awal)
                 AND (:akhir IS NULL OR o.tanggal <= :akhir)
                 AND (:kata IS NULL
-                   OR LOWER(s.namaStiker) LIKE LOWER(CONCAT('%', :kata, '%')))
+                   OR LOWER(s.namaStiker) LIKE LOWER(CONCAT('%', :kata, '%'))
+                    OR LOWER(u.namaUsaha) LIKE LOWER(CONCAT('%', :kata, '%')))
         """
     )
     fun tabelRekapOrderStiker(
@@ -273,12 +277,14 @@ interface DataOrderanRinciRepository: JpaRepository<DataOrderanRinci, String> {
     @Query("""
     SELECT COALESCE(SUM(r.jumlah), 0L)
     FROM DataOrderanRinci r
-            JOIN r.dataOrderan o
-            JOIN r.dataStiker s
-            WHERE (:awal IS NULL OR o.tanggal >= :awal)
-                AND (:akhir IS NULL OR o.tanggal <= :akhir)
-                AND (:kata IS NULL
-                   OR LOWER(s.namaStiker) LIKE LOWER(CONCAT('%', :kata, '%')))
+        JOIN r.dataOrderan o
+        JOIN r.dataStiker s
+        JOIN s.dataUmkm u
+        WHERE (:awal IS NULL OR o.tanggal >= :awal)
+            AND (:akhir IS NULL OR o.tanggal <= :akhir)
+            AND (:kata IS NULL
+               OR LOWER(s.namaStiker) LIKE LOWER(CONCAT('%', :kata, '%'))
+                OR LOWER(u.namaUsaha) LIKE LOWER(CONCAT('%', :kata, '%')))
     """)
     fun totalCetakStiker(
         awal: Long?,

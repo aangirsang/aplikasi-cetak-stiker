@@ -148,6 +148,8 @@ function buatViewTabel({ key, judul, viewId, tbodyId, endpoint, label, kolom,
                 `${endpoint}?${bangunQueryFilter(page, rows, sort, filter)}`);
             if (!response.ok) throw new Error(`Gagal memuat data ${label}!`);
 
+            //console.log(`${endpoint}?${bangunQueryFilter(page, rows, sort, filter)}`);
+
             const hasil = bacaResponsePage(await response.json());
 
             // Respons usang: tampilan sudah ditutup / ada render yang lebih baru
@@ -236,6 +238,8 @@ function buatViewTabel({ key, judul, viewId, tbodyId, endpoint, label, kolom,
 
 function buatViewList({ key, judul, viewId, listId, endpoint, label,
                           htmlItem, setelahRender, download,
+                          dataLokal = null, pesanKosong = "Tidak ada data",
+                          semuaItem = false,
                           filter = {}, sortDefault = null,
                           idTotal = null, idPagination = "pagination",
                           selectorItem = ".item-card", tinggiItem = 220 }) {
@@ -269,6 +273,34 @@ function buatViewList({ key, judul, viewId, listId, endpoint, label,
         return kolom * Math.max(1, baris);
     }
 
+    const ambilNilai = (obj, path) =>
+        path.split(".").reduce((o, k) => o?.[k], obj);
+
+    function ambilDataLokal() {
+        let data = [...(dataLokal() || [])];
+
+        if (sort?.field) {
+            const arah = sort.arah === "desc" ? -1 : 1;
+            data.sort((a, b) => {
+                const x = ambilNilai(a, sort.field) ?? "";
+                const y = ambilNilai(b, sort.field) ?? "";
+                return (typeof x === "number" && typeof y === "number"
+                    ? x - y
+                    : String(x).localeCompare(String(y), "id")) * arah;
+            });
+        }
+
+        const perHalaman = semuaItem ? Math.max(data.length, 1) : rows;
+        const totalPages = Math.ceil(data.length / perHalaman);
+        const mulai = (page - 1) * perHalaman;
+
+        return {
+            items: data.slice(mulai, mulai + perHalaman),
+            totalElements: data.length,
+            totalPages
+        };
+    }
+
     async function render(ukurUlang = true) {
         if (!hidup || !list()) return;
 
@@ -276,11 +308,15 @@ function buatViewList({ key, judul, viewId, listId, endpoint, label,
         rows = hitungItem();
 
         try {
-            const response = await apiFetch(
-                `${endpoint}?${bangunQueryFilter(page, rows, sort, filter)}`);
-            if (!response.ok) throw new Error(`Gagal memuat data ${label}!`);
-
-            const hasil = bacaResponsePage(await response.json());
+            let hasil;
+            if (dataLokal) {
+                hasil = ambilDataLokal();
+            } else {
+                const response = await apiFetch(
+                    `${endpoint}?${bangunQueryFilter(page, rows, sort, filter)}`);
+                if (!response.ok) throw new Error(`Gagal memuat data ${label}!`);
+                hasil = bacaResponsePage(await response.json());
+            }
             if (myReq !== reqId || !hidup || !list()) return;
 
             if (hasil.totalPages > 0 && page > hasil.totalPages) {
@@ -290,12 +326,14 @@ function buatViewList({ key, judul, viewId, listId, endpoint, label,
 
             list().innerHTML = hasil.items.length
                 ? hasil.items.map(htmlItem).join("")
-                : `<div style="grid-column: 1 / -1">Tidak ada data</div>`;
+                : `<div style="grid-column: 1 / -1">${pesanKosong}</div>`;
 
             const elTotal = idTotal && getEl(idTotal);
             if (elTotal) elTotal.textContent = `Total ${label}: ${hasil.totalElements}`;
 
-            loadPagination(idPagination, hasil.totalElements, page, rows, pindahHalaman);
+            if (idPagination) {
+                loadPagination(idPagination, hasil.totalElements, page, rows, pindahHalaman);
+            }
             setelahRender?.(hasil.items);
 
             // Tinggi kartu asli baru diketahui setelah terisi: ukur ulang sekali

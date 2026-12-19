@@ -1,6 +1,7 @@
 let selectedStiker = null;
 
 let setelahTutupLihatStiker = null;
+let callbackTutupLihatStiker = null;
 
 const filterPopupLihatStiker = { stikerId: "" };
 const pelepasPopupLihatStiker = buatPelepas();        // untuk picker gambar (tidak dilepas saat tutup)
@@ -74,7 +75,9 @@ async function initPopupLihatStiker() {
     });
 }
 
-async function showPopupLihatStiker(id) {
+async function showPopupLihatStiker(id,  onTutup = null) {
+    callbackTutupLihatStiker = onTutup;
+
     await isiDataStiker(id);
 
     getEl("popup-lihat-stiker")
@@ -90,6 +93,9 @@ async function lihatStiker(id, setelahTutup) {   // harus ada parameter kedua
 function tutupPopupLihatStiker() {
     getEl("popup-lihat-stiker")
         .classList.remove("show");
+
+    callbackTutupLihatStiker?.();
+    callbackTutupLihatStiker = null;
 
     document.dispatchEvent(new CustomEvent("lihat-stiker:ditutup"));
     destroyTabelPopupStiker();

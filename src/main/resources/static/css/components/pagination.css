@@ -38,6 +38,13 @@
     margin-bottom: 0;
 }
 
+.pagination-right-group {
+    display: flex;
+    flex-direction: column;   /* tersusun atas-bawah */
+    align-items: flex-end;    /* rata kanan */
+    gap: 4px;
+}
+
 /* BUTTON */
 .pagination button {
     min-width: 40px;

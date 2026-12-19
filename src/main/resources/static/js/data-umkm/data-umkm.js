@@ -37,6 +37,8 @@ const tabelUmkm = buatViewTabel({
     }
 });
 
+let pickerTanggalLahir = null;
+
 const cariBarisUmkm  = id => document.querySelector(`.umkm-row[data-id="${CSS.escape(id)}"]`);
 const cariDetailUmkm = id => document.querySelector(`.detail-table[data-id="${CSS.escape(id)}"]`);
 
@@ -53,6 +55,7 @@ async function initDataUmkm(){
 
     pasangTombolUmkm();
     pasangPencarianUmkm();
+    pasangTanggalLahir();
 }
 function resetFilterUmkm() {
     filterUmkm.kata = "";
@@ -98,6 +101,16 @@ function pasangPencarianUmkm() {
     });
 
     input.focus();
+}
+function pasangTanggalLahir() {
+    pickerTanggalLahir = flatpickr("#popup-data-umkm-tanggal-lahir", {
+        mode: "single",            // default, boleh dihilangkan
+        dateFormat: "Y-m-d",       // nilai yang dibaca/dikirim ke server
+        altInput: true,            // tampilan ke pengguna berbeda dari nilai asli
+        altFormat: "d F Y",        // contoh: 17 Agustus 1990
+        maxDate: "today",          // tanggal lahir tidak boleh di masa depan
+        locale: "id"               // butuh file locale Indonesia
+    });
 }
 
 //Tabel Umkm
@@ -328,8 +341,6 @@ async function showPopupUmkm(id = null) {
 
         const data = await response.json();
 
-        console.log(data)
-
         popupTitle.textContent = "Edit Data UMKM";
 
         isiPopupDataUmkm(data);
@@ -358,10 +369,7 @@ function isiPopupDataUmkm(data){
     getEl("popup-data-umkm-facebook").value = data.facebook ?? "";
     getEl("popup-data-umkm-tiktok").value = data.tiktok ?? "";
 
-    getEl("popup-data-umkm-tanggal-lahir").value =
-        data.tglLahir
-            ? new Date(data.tglLahir).toISOString().split("T")[0]
-            : "";
+    pickerTanggalLahir.setDate(new Date(data.tglLahir), true);
 
     const dataKategori = {
         id: data.kategoriId,
@@ -401,7 +409,6 @@ function bersihPopupDataUmkm(){
         "popup-data-umkm-deskripsi",
         "popup-data-umkm-nama-pemilik",
         "popup-data-umkm-ktp",
-        "popup-data-umkm-tanggal-lahir",
         "popup-data-umkm-alamat",
         "popup-data-umkm-email",
         "popup-data-umkm-telepon",
@@ -410,6 +417,8 @@ function bersihPopupDataUmkm(){
         "popup-data-umkm-facebook",
         "popup-data-umkm-tiktok"
     ].forEach(id => getEl(id).value = "");
+
+    pickerTanggalLahir.clear();
 
     document.querySelectorAll('input[name="popup-data-umkm-status"]')
         .forEach(input => {
@@ -483,8 +492,12 @@ function validasiSimpanDataUmkm(){
         "popup-data-umkm-facebook",
         "popup-data-umkm-tiktok"
     ].forEach(id => {
-        if(!getValue(id)){
-            tandaiInvalid(getEl(id));
+        if (!getValue(id)) {
+            const el = id === "popup-data-umkm-tanggal-lahir"
+                ? pickerTanggalLahir.altInput
+                : getEl(id);
+
+            tandaiInvalid(el);
             valid = false;
         }
     });
@@ -532,11 +545,8 @@ async function simpanDataUmkm(){
         'input[name="popup-data-umkm-status"]:checked'
     )?.value === "true";
 
-    const tanggalLahirString = getEl("popup-data-umkm-tanggal-lahir").value;
     const tanggalLahirLong =
-        tanggalLahirString
-            ? new Date(tanggalLahirString).getTime()
-            : null;
+        pickerTanggalLahir.selectedDates[0]?.getTime() ?? null;
 
     await showLoading(
         isEditModeUmkm

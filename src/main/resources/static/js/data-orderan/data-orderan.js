@@ -1,627 +1,338 @@
-let observerOrderan = null;
-let totalElementsOrderan = 0;
-let totalCetakOrderan = null;
-let reqIdOrderan = 0;
-let timerCariOrderan = null;
-const cacheRincianOrderan = new Map();
 
-let isEdit = false;
-
-let currentPageOrderan = 1;
-let cariDataOrderan = "";
-let tanggalAwalOrderan = "";
-let tanggalAkhirOrderan = "";
-let rowsPerPageOrderan = 12;
-
-let pickerDownload = "";
-let tanggalAwalDownloadOrderan = "";
-let tanggalAkhirDownloadOrderan = "";
-let selectedRekap = "";
-
-let sortFieldDataOrderan = "tanggal";
-let sortDirectionOrderan = "desc";
-
-let openedDetailOrderanId = null;
-
-let dataOrderan = [];
 let selectOrderan = null;
-let selectUmkm = null;
-
-let stikerTerpilih = [];
 let rincian = [];
+
+// Filter dipakai bersama oleh semua tampilan
+const filterOrder = { kata: "", awal: null, akhir: null };
+
+let viewAktifOrder = null;        // key tampilan yang sedang terlihat
+let tokenGantiViewOrder = 0;      // membatalkan pergantian tampilan yang kalah cepat
+let selectTampilanOrder = null;   // custom select pemilih tampilan
+let pickerOrder = null;           // flatpickr rentang tanggal
+
+// Baris detail
+let detailOrderTerbuka = null;
+const cacheRincianOrder = new Map();
+
+// Fungsi pelepas listener; dikosongkan di destroyDataPembelian()
+const pembersihOrder = [];
+const pelepasOrder = buatPelepas();
+
+const tabelOrder = buatViewTabel({
+    key:      "data-order",
+    judul:    "Data Order",
+    viewId:   "tabel-order",
+    tbodyId:  "tbl-body-data-order",
+    endpoint: `${BASE_URL_ORDERAN}/data-tabel`,
+    label:    "Orderan",
+    idPagination: "pagination",
+    kolom:    4,
+    filter:   filterOrder,
+    sortDefault: { field: "tanggal", arah: "desc" },
+    idTotal: "order-count",
+    cetakTotal: "order-cetak-count",
+    htmlBaris:     htmlBarisOrder,
+    setelahRender: setelahRenderOrder,
+    download: {
+        nama:   "Data_Order",
+        header: ["No", "Faktur", "Tanggal", "Nama Usaha", "Total Cetak"],
+        baris:  (r, i) => [i + 1, csvTeks(r.faktur), formatTanggalFile(r.tanggal), csvTeks(r.namaUmkm),
+            csvTeks(r.totalStiker)]
+    }
+});
+const tabelOrderRinci = buatViewTabel({
+    key:      "order-rinci",
+    judul:    "Data Order Rinci",
+    viewId:   "tabel-order-rinci",
+    tbodyId:  "tbl-body-data-order-rinci",
+    endpoint: `${BASE_URL_ORDERAN}/data-tabel-rinci`,
+    label:    "Rincian",
+    idPagination: "pagination",
+    kolom:    5,
+    filter: filterOrder,
+    sortDefault: { field: "tanggal", arah: "desc" },
+    idTotal: "order-count",
+    cetakTotal: "order-cetak-count",
+    htmlBaris: r => `
+        <tr>
+            <td>${formatTanggal(r.tanggal)}</td>
+            <td>${escHtml(r.faktur)}</td>
+            <td>${escHtml(r.namaUsaha)}</td>
+            <td>${escHtml(r.namaStiker)}</td>
+            <td>${r.jumlah}</td>
+        </tr>`,
+    download: {
+        nama:   "Data_Order_Rinci",
+        header: ["No", "Tanggal", "Faktur", "Nama Usaha", "Nama Stiker", "Total Cetak"],
+        baris:  (r, i) => [i + 1, formatTanggalFile(r.tanggal), csvTeks(r.faktur),
+            csvTeks(r.namaUsaha), csvTeks(r.namaStiker), r.jumlah]
+    }
+});
+const tabelOrderRekapUmkm = buatViewTabel({
+    key:      "order-rekap-umkm",
+    judul:    "Data Order Rekap UMKM",
+    viewId:   "tabel-order-rekap-umkm",
+    tbodyId:  "tbl-body-data-order-rekap-umkm",
+    endpoint: `${BASE_URL_ORDERAN}/data-rekap-umkm`,
+    label:    "Rekap UMKM",
+    idPagination: "pagination",
+    kolom:    2,
+    filter: filterOrder,
+    sortDefault: { field: "jumlah", arah: "desc" },
+    idTotal: "order-count",
+    cetakTotal: "order-cetak-count",
+    htmlBaris: r => `
+        <tr>
+            <td>${escHtml(r.namaUsaha)}</td>
+            <td>${r.jumlah}</td>
+        </tr>`,
+    download: {
+        nama:   "Data_Order_Rekap_UMKM",
+        header: ["No", "Nama Usaha", "Total Cetak"],
+        baris:  (r, i) => [i + 1, csvTeks(r.namaUsaha), r.jumlah]
+    }
+});
+const tabelOrderRekapStiker = buatViewTabel({
+    key:      "order-rekap-stiker",
+    judul:    "Data Order Rekap Stiker",
+    viewId:   "tabel-order-rekap-stiker",
+    tbodyId:  "tbl-body-data-order-rekap-stiker",
+    endpoint: `${BASE_URL_ORDERAN}/data-rekap-stiker`,
+    label:    "Rekap Stiker",
+    idPagination: "pagination",
+    kolom:    4,
+    filter: filterOrder,
+    sortDefault: { field: "jumlah", arah: "desc" },
+    idTotal: "order-count",
+    cetakTotal: "order-cetak-count",
+    htmlBaris: r => `
+        <tr>
+            <td>${escHtml(r.namaUsaha)}</td>
+            <td>${escHtml(r.namaAnycut || "-")}</td>
+            <td>${escHtml(r.namaStiker)}</td>
+            <td>${r.jumlah}</td>
+        </tr>`,
+    download: {
+        nama:   "Data_Order_Rekap_Stiker",
+        header: ["No", "Nama Usaha", "Nama AnyCut", "Nama Stiker", "Total Cetak"],
+        baris:  (r, i) => [i + 1, csvTeks(r.namaUsaha), csvTeks(r.namaAnycut),
+            csvTeks(r.namaStiker), r.jumlah]
+    }
+});
+
+// Urutan di sini = urutan di pemilih tampilan
+const VIEWS_ORDER = {
+    [tabelOrder.key]            : tabelOrder,
+    [tabelOrderRinci.key]       : tabelOrderRinci,
+    [tabelOrderRekapUmkm.key]   : tabelOrderRekapUmkm,
+    [tabelOrderRekapStiker.key] : tabelOrderRekapStiker
+};
+
+const cariBarisOrder  = id => document.querySelector(`.orderan-row[data-id="${CSS.escape(id)}"]`);
+const cariDetailOrder = id => document.querySelector(`.detail-table[data-id="${CSS.escape(id)}"]`);
+
 
 async function initDataOrderan() {
 
-    function debounce(fn, delay = 300) {
-        let timer;
-        return (...args) => {
-            clearTimeout(timer);
-            timer = setTimeout(() => fn(...args), delay);
-        };
-    }
-
-    dataOrderan = null; // buang data dari kunjungan sebelumnya
+    destroyDataOrderan();
 
     await initPopupLoading();
     await initPopupHapus();
     await initPopupPilihUmkm();
     await initPopupPilihStiker();
     await initPopupCetakOrderan();
-    await initCustomSelectRekap();
+    await initPopupDataOrder();
 
-    await loadTabelDataOrderan(true);
+    resetFilterOrder();
 
-    // observer dipasang SETELAH data dimuat, pada card milik halaman ini
-    const card = getEl("tbl-body-data-orderan").closest(".tabel-page-card");
-    observerOrderan = new ResizeObserver(debounce(() => {
-        // halaman sudah diganti: lepas sendiri
-        if (!card.isConnected) {
-            observerOrderan.disconnect();
-            return;
-        }
-        if (ukuranHalamanOrderan() !== rowsPerPageOrderan) {
-            renderHalamanOrderan();
-        }
-    }, 150));
-    observerOrderan.observe(card);
+    pasangUrutHeaderOrder();
+    pasangPilihTampilanOrder();
+    pasangTabelOrder();
+    pasangPencarianOrder();
+    pasangFilterTanggalOrder();
+    pasangTombolOrder();
+}
 
-    getEl("btn-refresh-data-orderan")
-        .addEventListener("click", async () => {
-            await loadTabelDataOrderan(true);
-            picker.clear();
-        });
+function resetFilterOrder() {
+    filterOrder.kata = "";
+    filterOrder.awal = null;
+    filterOrder.akhir = null;
 
-    getEl("btn-tambah-data-orderan")
-        .addEventListener("click", () => showPopupOrderan());
+    pickerOrder?.clear(false);   // false: jangan memicu onChange
+    getEl("txt-cari-data-orderan").value = "";
+    getEl("hapus-cari-data-orderan").hidden = true;
+}
+function pasangOrder(target, jenis, fn) {
+    const el = typeof target === "string" ? getEl(target) : target;
+    if (!el) return;
+    el.addEventListener(jenis, fn);
+    pembersihOrder.push(() => el.removeEventListener(jenis, fn));
+}
+function pasangPilihTampilanOrder() {
+    viewAktifOrder = null;   // halaman bisa dibuka berkali-kali
 
-    getEl("btn-download-data-orderan")
-        .addEventListener("click", () => showPopupDownloadOrderan());
-
-    getEl("btn-batal-data-order")
-        .addEventListener("click", closePopupOrderan);
-
-    getEl("btn-stiker-data-order")
-        .addEventListener("click", () => tampilPopupPilihStiker());
-
-    getEl("btn-simpan-data-order")
-        .addEventListener("click", () => simpanDataOrderan());
-
-    getEl("btn-popup-download-data-orderan-download")
-        .addEventListener("click", () => downloadDataOrderan());
-
-    getEl("btn-popup-download-data-orderan-batal")
-        .addEventListener("click", () => closePopupDownloadOrderan());
-
-    getEl("txt-cari-data-orderan").addEventListener(
-        "input",
-        debounce(async (e) => {
-            cariDataOrderan = e.target.value.trim();
-            currentPageOrderan = 1;
-            openedDetailOrderanId = null;
-            await loadTabelDataOrderan();
-        }, 300)
+    selectTampilanOrder = initCustomSelect(
+        "data-order",
+        Object.values(VIEWS_ORDER).map(v => ({ value: v.key, label: v.judul })),
+        value => gantiTampilanOrder(value)
     );
 
-    const picker = flatpickr("#cari-range-tanggal-data-orderan", {
+    selectTampilanOrder.setValue(tabelOrder.key, false);
+    gantiTampilanOrder(tabelOrder.key);   // aman dipanggil dua kali, yang kedua diabaikan
+}
+function pasangPencarianOrder() {
+    const input = getEl("txt-cari-data-orderan");
+    const tombolHapus = getEl("hapus-cari-data-orderan");
+
+    const cari = debounce(() => {
+        filterOrder.kata = input.value.trim();
+        tutupDetailOrder();
+        muatUlangViewAktifOrder();
+    });
+
+    pasangOrder(input, "input", () => { tombolHapus.hidden = input.value === ""; });
+    pasangOrder(input, "input", cari);
+    pasangOrder(tombolHapus, "click", () => {
+        input.value = "";
+        input.dispatchEvent(new Event("input"));   // picu pencarian ulang
+        input.focus();
+    });
+
+    input.focus();
+}
+function pasangFilterTanggalOrder() {
+    pickerOrder = flatpickr("#cari-range-tanggal-data-orderan", {
         locale: "id",
         mode: "range",
         dateFormat: "d F Y",
-        async onClose(selectedDates) {
-            if (selectedDates.length === 2) {
-                tanggalAwalOrderan = selectedDates[0];
-                tanggalAkhirOrderan = selectedDates[1];
-            } else if (selectedDates.length === 0) {
-                tanggalAwalOrderan = "";
-                tanggalAkhirOrderan = "";
-            } else {
-                return; // baru satu tanggal dipilih, tunggu sampai lengkap
-            }
 
-            currentPageOrderan = 1;
-            openedDetailOrderanId = null;
-            await loadTabelDataOrderan();
+        // Input dikosongkan manual
+        onChange(tanggal) {
+            if (tanggal.length === 0 && (filterOrder.awal || filterOrder.akhir)) {
+                filterOrder.awal = null;
+                filterOrder.akhir = null;
+                muatUlangViewAktifOrder();
+            }
+        },
+
+        // Satu tanggal = rentang satu hari, dua tanggal = rentang penuh
+        onClose(tanggal) {
+            if (tanggal.length === 0) return;
+            filterOrder.awal = tanggal[0];
+            filterOrder.akhir = tanggal[1] ?? tanggal[0];
+            muatUlangViewAktifOrder();
         }
     });
 
-    pickerDownload = flatpickr("#cari-range-tanggal-download-data-orderan", {
-        locale: "id",
-        mode: "range",
-        dateFormat: "d F Y",
-        async onClose(selectedDates) {
-            if (selectedDates.length === 2) {
-                tanggalAwalDownloadOrderan = selectedDates[0];
-                tanggalAkhirDownloadOrderan = selectedDates[1];
-            }
-        }
+    pembersihOrder.push(() => { pickerOrder?.destroy(); pickerOrder = null; });
+}
+function pasangTombolOrder() {
+    pasangOrder("btn-refresh-data-orderan","click", refreshHalamanOrder);
+    pasangOrder("btn-tambah-data-orderan", "click",
+        () => showPopupOrderan(null, async () => {
+            await muatUlangTabelOrder(false);
+        }));
+    pasangOrder("btn-download-data-orderan","click", downloadDataOrderan);
+}
+
+// VIEW ORDERAN
+
+function muatUlangViewAktifOrder() {
+    return VIEWS_ORDER[viewAktifOrder]?.load();
+}
+function pasangUrutHeaderOrder() {
+    Object.values(VIEWS_ORDER).forEach(view => {
+        // thead pertama = tabel utama (thead tabel detail ada di dalam tbody)
+        const thead = getEl(view.viewId).querySelector("thead");
+        pasangOrder(thead, "click", e => {
+            const th = e.target.closest("th[data-urut]");
+            if (th) view.urut(th.dataset.urut);
+        });
     });
+}
+async function gantiTampilanOrder(key) {
+    if (key === viewAktifOrder || !VIEWS_ORDER[key]) return;
 
-    // Hapus Pencarian
-    const inputCariOrder = getEl("txt-cari-data-orderan");
-    const tombolHapusCari = getEl("hapus-cari-data-orderan");
+    const token = ++tokenGantiViewOrder;
 
-    function updateTombolHapusCari() {
-        tombolHapusCari.hidden = inputCariOrder.value === "";
+    // 1. tutup tampilan lama
+    const lama = VIEWS_ORDER[viewAktifOrder];
+    if (lama) {
+        lama.destroy();
+        getEl(lama.viewId).hidden = true;
     }
 
-    inputCariOrder.addEventListener("input", updateTombolHapusCari);
+    // 2. tampilkan tampilan baru
+    viewAktifOrder = key;
+    getEl(VIEWS_ORDER[key].viewId).hidden = false;
 
-    tombolHapusCari.addEventListener("click", () => {
-        inputCariOrder.value = "";
-        inputCariOrder.dispatchEvent(new Event("input", { bubbles: true })); // picu pencarian ulang
-        inputCariOrder.focus();
-    });
-
-    document.removeEventListener("click", closeDetailOrderanOutside);
-    document.addEventListener("click", closeDetailOrderanOutside);
+    // 3. tunggu browser menghitung tinggi, baru ukur & load
+    await new Promise(requestAnimationFrame);
+    if (token !== tokenGantiViewOrder) return;
+    await VIEWS_ORDER[key].load();
 }
 
 // POPUP
-async function showPopupOrderan(id = null) {
-    const popup = getEl("popup-data-orderan")
-    const popupTitle = getEl("title-popup-data-orderan")
-
-    await bersihPopupDataOrderan();
-
-    if(id) {
-        popupTitle.textContent = "Edit Data Orderan";
-        isEdit = true;
-        selectOrderan = await getDataOrder(id);
-        if (!selectOrderan) return;   // getDataOrder sudah menampilkan toast error
-        rincian = selectOrderan.rincian;
-
-        isiPopupOrderan();
-
-    } else {
-        popupTitle.textContent = "Tambah Data Orderan";
-        isEdit = false;
-        await showPopupPilihUmkm(true,async (umkm) => {
-            await bersihPopupDataOrderan();
-
-            selectUmkm = umkm;
-
-            getEl("data-order-umkm").textContent =
-                `${umkm.namaPemilik} - ${umkm.namaUsaha}`;
-
-            popup.classList.add("show");
-
-        }, selectUmkm);
-        return;
-    }
-
-    popup.classList.add("show");
-}
 async function tampilPopupCetakOrderan(id) {
-    selectOrderan = await getDataOrder(id);
-    if (!selectOrderan) return;   // getDataOrder sudah menampilkan toast error
-    if (selectOrderan) {
-        showPopupCetakOrderan(selectOrderan)
-    }
-}
-function isiPopupOrderan() {
-    selectUmkm = {
-        id: selectOrderan.dataUmkmId,
-        namaUsaha: selectOrderan.namaUmkm,
-        namaPemilik: selectOrderan.namaPemilik,
-        alamat: selectOrderan.alamat,
-        instagram: selectOrderan.instagram,
-        noTelpon: selectOrderan.noTelpon
-    };
-
-    rincian.map(rinci => {
-        stikerTerpilih.push({
-            id: rinci.stikerId,
-            kodeStiker: rinci.kodeStiker,
-            namaStiker: rinci.namaStiker,
-            pathGambar1: rinci.pathGambar1,
-        })
-    })
-
-
-    getEl("data-order-faktur").textContent =
-        selectOrderan.faktur;
-    getEl("data-order-tanggal").textContent =
-        formatTanggal(selectOrderan.tanggal)
-    getEl("data-order-umkm").textContent =
-        `${selectOrderan.namaPemilik} - ${selectOrderan.namaUmkm}`;
-
-    renderListStikerDataOrder();
-    updateTotalJumlahDataOrder();
-}
-function closePopupOrderan() {
-    getEl("popup-data-orderan").classList.remove("show");
-}
-async function bersihPopupDataOrderan() {
-    await getFaktur();
-
-    selectOrderan = null;
-    selectUmkm = null;
-
-    stikerTerpilih = [];
-    rincian = [];
-
-    renderListStikerDataOrder();
-
-    getEl("data-order-jumlah").textContent =
-        "0 Lembar";
-
-
-    getEl("data-order-tanggal").textContent =
-        new Date().toLocaleDateString("id-ID", {
-            weekday: "long",
-            day: "numeric",
-            month: "long",
-            year: "numeric"
-        });
-
-    isEdit = false;
-}
-async function getFaktur() {
-    await showLoading("Mengambil data faktur..")
-    try {
-        const response = await apiFetch(`${BASE_URL_ORDERAN}/faktur`);
-
-        if (!response.ok) {
-            showToast("Gagal mengambil data faktur!!", "error");
-            return;
-        }
-
-        const faktur = await response.json();
-
-        getEl("data-order-faktur").textContent = faktur.faktur;
-
-    } catch (e) {
-        showToast(e.message, "error");
-    } finally {
-        await hideLoading();
-    }
-}
-async function getDataOrder(id) {
-    await showLoading("Mengambil data orderan..")
-    try {
-        const response = await apiFetch(`${BASE_URL_ORDERAN}/${id}`);
-
-        if(!response.ok) {
-            showToast("Gagal mengambil data orderan...", "error");
-            return;
-        }
-
-        return await response.json();
-    } catch (e) {
-        showToast(e.message, "error");
-    } finally {
-        await hideLoading();
-    }
-}
-function renderListStikerDataOrder(){
-
-    const container =
-        getEl("data-order-stiker-list");
-
-    if(!rincian ||
-        rincian.length === 0){
-
-        container.innerHTML = `
-            <div class="empty-data">
-                Belum ada stiker dipilih
-            </div>
-        `;
-
-        return;
-    }
-
-    container.innerHTML =
-        rincian.map(rinci => `
-        <div class="item-card"
-        id="item-card-${rinci.stikerId}"
-        onclick="lihatStikerOrderan('${rinci.stikerId}')">
-
-            <div class="stiker-image">
-                <img
-                    src="${rinci.pathGambar1 ? `${BASE_URL}${rinci.pathGambar1}` : noImageStiker}"
-                    alt="${rinci.namaStiker}"
-                    onerror="this.onerror=null; this.src='${noImageStiker}';">
-            </div>
-
-            <div class="stiker-info">
-                <div class="stiker-nama">
-                    ${rinci.namaStiker}
-                </div>
-
-                <div class="stiker-ukuran">
-                    ${rinci.ukuranStiker} cm
-                </div>
-            </div>
-
-            <div class="jumlah-cetak-group">
-
-                <label>Jumlah Cetak</label>
-            
-                <div class="input-jumlah-wrapper">
-                    <input
-                        type="text"
-                        value="${rinci.jumlah || ''}"
-                        inputmode="numeric"
-                        pattern="[0-9]*"
-                        onclick="event.stopPropagation()"
-                        oninput="
-                            this.value=this.value.replace(/[^0-9]/g,'');
-                            updateJumlahCetakDataOrder('${rinci.stikerId}', this.value);
-                        "
-                        placeholder="Masukkan jumlah cetak">
-            
-                    <span class="input-satuan-lembar">Lembar</span>
-                </div>
-            
-                <button
-                    type="button"
-                    onclick="
-                    event.stopPropagation();
-                    hapusStikerDataOrder('${rinci.stikerId}')
-                    ">
-                    Hapus
-                </button>
-                            
-            </div>
-
-
-        </div>
-    `).join("");
-}
-
-async function tampilPopupPilihStiker(){
-    await showPopupPilihStiker((stikerDipilih) => {
-
-        const rincianBaru = [];
-
-        stikerDipilih.forEach(stiker => {
-
-            // cek apakah sudah ada sebelumnya
-            const lama = rincian.find(r =>
-                r.stikerId === stiker.id
-            );
-
-            if (lama) {
-                // pertahankan jumlah lama
-                rincianBaru.push({
-                    ...lama
-                });
-            } else {
-                // stiker baru
-                rincianBaru.push({
-                    stikerId: stiker.id,
-                    kodeStiker: stiker.kodeStiker,
-                    namaStiker: stiker.namaStiker,
-                    ukuranStiker: `${stiker.panjang} x ${stiker.lebar}`,
-                    pathGambar1: stiker.pathGambar1,
-                    jumlah: 1
-                });
-            }
-        });
-
-        rincian = rincianBaru;
-        stikerTerpilih = [...stikerDipilih];
-
-        renderListStikerDataOrder();
-        updateTotalJumlahDataOrder();
-    },selectUmkm, stikerTerpilih);
-}
-function hapusStikerDataOrder(id){
-
-    rincian =
-        rincian.filter(
-            item => item.stikerId !== id
-        );
-
-    stikerTerpilih =
-        stikerTerpilih.filter(
-            item => item.id !== id
-        );
-
-    renderListStikerDataOrder();
-    updateTotalJumlahDataOrder()
-}
-function updateJumlahCetakDataOrder(id, value){
-
-    const stiker = rincian.find(
-        item => item.stikerId  === id
-    );
-
-    if(stiker){
-
-        stiker.jumlah =
-            value === ""
-                ? 0
-                : parseInt(value);
-
-        updateTotalJumlahDataOrder();
-    }
-}
-function updateTotalJumlahDataOrder(){
-
-    const total = rincian.reduce(
-        (sum, item) => sum + (item.jumlah || 0),
-        0
-    );
-
-    getEl("data-order-jumlah").textContent =
-        `${total} Lembar`;
-}
-async function lihatStikerOrderan(id){
-    await showPopupLihatStiker(id);
-}
-
-//TABEL
-function ukuranHalamanOrderan() {
-    return Math.min(100, hitungRowsPerPageOrderan());
-}
-async function loadTabelDataOrderan(reload = false) {
-    if (reload) await showLoading("Memuat Data Orderan..");
-
-    try {
-        if (reload) {
-            cariDataOrderan = "";
-            tanggalAwalOrderan = "";
-            tanggalAkhirOrderan = "";
-            currentPageOrderan = 1;
-            cacheRincianOrderan.clear();
-            getEl("txt-cari-data-orderan").value = "";
-            getEl("txt-cari-data-orderan").focus();
-        }
-
-        await renderHalamanOrderan();
-
-    } catch (error) {
-        console.error(error);
-        showToast(error.message, "error");
-    } finally {
-        if (reload) await hideLoading();
-    }
-}
-function bangunQueryOrderan() {
-    const params = new URLSearchParams({
-        page: currentPageOrderan - 1,   // backend mulai dari 0
-        size: rowsPerPageOrderan
+    await showPopupCetakOrderan(id, () => {
+        muatUlangTabelOrder(false);
     });
-
-    if (tanggalAwalOrderan || tanggalAkhirOrderan) {
-        const a = new Date(tanggalAwalOrderan || tanggalAkhirOrderan);
-        a.setHours(0, 0, 0, 0);
-        const b = new Date(tanggalAkhirOrderan || tanggalAwalOrderan);
-        b.setHours(23, 59, 59, 999);
-        params.set("awal", a.getTime());
-        params.set("akhir", b.getTime());
-    }
-
-    const kata = (cariDataOrderan || "").trim();
-    if (kata) params.set("kata", kata);
-
-    return params;
 }
 
-// satu-satunya tempat yang tahu bentuk JSON dari backend
-function bacaResponseOrderan(json) {
-    return {
-        items:         json.content ?? [],
-        totalElements: json.page?.totalElements ?? json.totalElements ?? 0,
-        totalPages:    json.page?.totalPages    ?? json.totalPages    ?? 0,
-        totalCetak:    json.totalCetak ?? null
-    };
+//TABEL DETAIL
+function setDetailOrderTampil(id, tampil) {
+    cariBarisOrder(id)?.classList.toggle("selected", tampil);
+    cariDetailOrder(id)?.classList.toggle("show", tampil);
 }
-async function fetchDataOrderan() {
-    const response = await apiFetch(
-        `${BASE_URL_ORDERAN}/data-tabel?${bangunQueryOrderan()}`);
-
-    if (!response.ok) {
-        throw new Error("Gagal Memuat Data Orderan!");
-    }
-
-    return bacaResponseOrderan(await response.json());
+function tutupDetailOrder() {
+    if (detailOrderTerbuka === null) return;
+    setDetailOrderTampil(detailOrderTerbuka, false);
+    detailOrderTerbuka = null;
 }
+function toggleDetailOrder(id) {
+    const sudahTerbuka = detailOrderTerbuka === id;
+    tutupDetailOrder();
+    if (sudahTerbuka) return;
 
-function hitungRowsPerPageOrderan() {
-    // layar kecil: tinggi tidak terkunci, jangan diukur
-    if (modeResponsive()) return ROWS_TETAP_RESPONSIVE;
+    detailOrderTerbuka = id;
+    setDetailOrderTampil(id, true);
+    muatRincianOrder(id);
 
-    const tbody = getEl("tbl-body-data-orderan");
-    const card  = tbody?.closest(".tabel-page-card");
-    if (!card) return rowsPerPageOrderan;
-
-    const thead = card.querySelector("thead");
-    const row   = tbody.querySelector("tr");
-
-    const remPx = parseFloat(getComputedStyle(document.documentElement).fontSize);
-    const rowHeight = row ? row.getBoundingClientRect().height : remPx * 2.8;
-
-    const available = card.clientHeight - (thead ? thead.offsetHeight : 0);
-    return Math.max(1, Math.floor(available / rowHeight));
+    setTimeout(() => cariDetailOrder(id)?.scrollIntoView({ behavior: "smooth", block: "nearest" }), 50);
 }
-async function renderHalamanOrderan(ukurUlang = true) {
-    if (!getEl("tbl-body-data-orderan")) return; // halaman sudah ditinggalkan
+function htmlBarisOrder(item) {
+    const id = escHtml(item.id);
+    const buka = detailOrderTerbuka === String(item.id);
 
-    const myReq = ++reqIdOrderan;
-    rowsPerPageOrderan = ukuranHalamanOrderan(); // backend membatasi 100
-
-    try {
-        const hasil = await fetchDataOrderan();
-
-        // ada request yang lebih baru, atau halaman sudah ditinggalkan
-        if (myReq !== reqIdOrderan || !getEl("tbl-body-data-orderan")) return;
-
-        // halaman sekarang melewati batas (misal setelah hapus data): mundur lalu muat ulang
-        if (hasil.totalPages > 0 && currentPageOrderan > hasil.totalPages) {
-            currentPageOrderan = hasil.totalPages;
-            return renderHalamanOrderan(ukurUlang);
-        }
-
-        totalElementsOrderan = hasil.totalElements;
-        totalCetakOrderan = hasil.totalCetak;
-
-        getEl("order-count").textContent = `Total Order: ${hasil.totalElements} Order`;
-        getEl("print-count").textContent =
-            `Total Cetak: ${hasil.totalCetak ?? "-"} Lembar`;
-
-        renderTabelOrderan(hasil.items);
-        loadPagination("pagination", hasil.totalElements, currentPageOrderan,
-            rowsPerPageOrderan, changePageOrderan);
-
-        // ukuran baris asli mungkin beda dari perkiraan: muat ulang sekali saja
-        if (ukurUlang && ukuranHalamanOrderan() !== rowsPerPageOrderan) {
-            return renderHalamanOrderan(false);
-        }
-    } catch (error) {
-        if (myReq !== reqIdOrderan) return;
-        console.error(error);
-        showToast(error.message, "error");
-    }
-}
-function renderTabelOrderan(data) {
-    const tbody = getEl("tbl-body-data-orderan");
-    if (!tbody) return;
-
-    tbody.innerHTML = data.map(item =>
-        createTabelOrderan(item, openedDetailOrderanId === item.id)
-    ).join("");
-
-    // detail yang sedang terbuka tapi isinya belum ada (misal setelah ganti halaman)
-    if (openedDetailOrderanId && data.some(i => i.id === openedDetailOrderanId)) {
-        muatRincianOrderan(openedDetailOrderanId);
-    }
-}
-function createTabelOrderan(item, isOpened) {
     return `
-        <tr
-            class="orderan-row ${isOpened ? 'selected' : ''}"
-            data-id="${escHtml(item.id)}"
-            onclick="event.stopPropagation(); toggleDetailOrderan('${escHtml(item.id)}')"
-        >
+         <tr class="orderan-row ${buka ? "selected" : ""}" data-id="${id}">
             <td>${escHtml(item.faktur)}</td>
             <td>${formatTanggal(item.tanggal)}</td>
             <td>${escHtml(item.namaUmkm)}</td>
             <td>${escHtml(item.totalStiker)}</td>
             <td>
                 <div class="actions">
-                    <button onclick="event.stopPropagation(); tampilPopupCetakOrderan('${escHtml(item.id)}')">
-                        <span class="material-symbols-sharp">print</span>
+                    <button type="button" data-aksi="lihat" data-id="${escHtml(item.id)}">
+                        <span class="material-symbols-sharp">visibility</span>
                     </button>
-                    <button onclick="event.stopPropagation(); showPopupOrderan('${escHtml(item.id)}')">
+                    <button type="button" data-aksi="edit" data-id="${escHtml(item.id)}" hidden>
                         <span class="material-symbols-sharp">edit</span>
                     </button>
-                    <button onclick="event.stopPropagation(); konfirmasiHapusDataOrderan('${escHtml(item.id)}')">
+                    <button type="button" data-aksi="hapus" data-id="${escHtml(item.id)}">
                         <span class="material-symbols-sharp">delete</span>
                     </button>
                 </div>
             </td>
         </tr>
-
-        <tr class="detail-table ${isOpened ? "show" : ""}" data-id="${escHtml(item.id)}">
-            <td colspan="6">
+        <tr class="detail-table ${buka ? "show" : ""}" data-id="${id}">
+            <td colspan="5">
                 <div class="detail-content">
                     <div class="detail-inner">
                         <div class="detail-scroll">
                             <table class="detail-horizontal-table">
                                 <thead>
                                     <tr>
-                                        <th>Kode Stiker</th>
+                                        <th>Nama AnyCut</th>
                                         <th>Nama Stiker</th>
                                         <th>Ukuran Stiker</th>
                                         <th>Jumlah</th>
@@ -633,206 +344,100 @@ function createTabelOrderan(item, isOpened) {
                     </div>
                 </div>
             </td>
-        </tr>
-    `;
+        </tr>`;
 }
-function htmlRincianOrderan(daftar) {
-    if (!daftar.length) {
-        return `<tr><td colspan="6">Tidak ada rincian</td></tr>`;
+function setelahRenderOrder(items) {
+    if (detailOrderTerbuka && items.some(i => String(i.id) === detailOrderTerbuka)) {
+        muatRincianOrder(detailOrderTerbuka);
+    } else {
+        detailOrderTerbuka = null;
     }
-    return daftar.map(r => `
-        <tr>
-            <td>${escHtml(r.kodeStiker)}</td>
-            <td>${escHtml(r.namaStiker)}</td>
-            <td>${escHtml(r.ukuranStiker)}</td>
-            <td>${escHtml(r.jumlah)}</td>
-        </tr>
-    `).join("");
 }
-function tbodyRincianOrderan(id) {
-    return document.querySelector(`.detail-table[data-id="${CSS.escape(id)}"] tbody`);
-}
-async function muatRincianOrderan(id) {
-    if (cacheRincianOrderan.has(id)) {
-        const tb = tbodyRincianOrderan(id);
-        if (tb) tb.innerHTML = htmlRincianOrderan(cacheRincianOrderan.get(id));
+async function muatRincianOrder(id) {
+    if (cacheRincianOrder.has(id)) {
+        isiDetailOrder(id, htmlRincianOrder(cacheRincianOrder.get(id)));
         return;
     }
 
-    const awal = tbodyRincianOrderan(id);
-    if (awal) awal.innerHTML = `<tr><td colspan="6">Memuat...</td></tr>`;
+    isiDetailOrder(id, `<tr><td colspan="6">Memuat...</td></tr>`);
 
     try {
         const response = await apiFetch(
             `${BASE_URL_ORDERAN}/${encodeURIComponent(id)}/rincian`);
-        if (!response.ok) throw new Error("Gagal Memuat Rincian Orderan!");
+
+        if(!response.ok) throw new Error("Gagal memuat detail Order");
 
         const data = await response.json();
-        cacheRincianOrderan.set(id, data);
-
-        // tabel bisa saja sudah dirender ulang selama menunggu, ambil elemennya lagi
-        const tb = tbodyRincianOrderan(id);
-        if (tb) tb.innerHTML = htmlRincianOrderan(data);
+        cacheRincianOrder.set(id, data);
+        isiDetailOrder(id, htmlRincianOrder(data));
     } catch (error) {
         console.error(error);
-        const tb = tbodyRincianOrderan(id);
-        if (tb) tb.innerHTML = `<tr><td colspan="6">Gagal memuat rincian</td></tr>`;
+        isiDetailOrder(id, `<tr><td colspan="6">Gagal memuat detail</td></tr>`);
         showToast(error.message, "error");
     }
 }
+function isiDetailOrder(id, htmlRincianOrder) {
+    const tbody = cariDetailOrder(id)?.querySelector("tbody");
+    if (tbody) tbody.innerHTML = htmlRincianOrder;
+}
+function htmlRincianOrder(data) {
+    const list = Array.isArray(data) ? data : [data].filter(Boolean);
+    if (!list.length) return `<tr><td colspan="5">Tidak ada rincian</td></tr>`;
 
-// panggil setelah edit atau hapus orderan
-async function sortTabelOrderan(field) {
-    if(sortFieldDataOrderan === field) {
-        sortDirectionOrderan = sortDirectionOrderan === "asc" ? "desc" : "asc";
+    return list.map(r => `
+        <tr>
+            <td>${escHtml(r.namaAnycut)}</td>
+            <td>${escHtml(r.namaStiker)}</td>
+            <td>${escHtml(r.ukuranStiker)}</td>
+            <td>${escHtml(r.jumlah)}</td>
+        </tr>`).join("");
+}
+
+
+//TABEL
+function pasangTabelOrder() {
+    // Satu listener untuk semua baris: tombol edit / hapus, atau buka detail
+    pasangOrder("tbl-body-data-order", "click", e => {
+        const tombol = e.target.closest("[data-aksi]");
+        if (tombol) {
+            const { aksi, id } = tombol.dataset;
+            if (aksi === "lihat")  tampilPopupCetakOrderan(id);
+            if (aksi === "edit")  showPopupOrderan(id, async () => {
+                                        await muatUlangTabelOrder(false);
+                                    });
+            if (aksi === "hapus") konfirmasiHapusDataOrderan(id);
+            return;
+        }
+
+        const baris = e.target.closest(".orderan-row");
+        if (baris) toggleDetailOrder(baris.dataset.id);
+    });
+
+    // Klik di luar baris -> tutup detail
+    pasangOrder(document, "click", e => {
+        if (!e.target.closest(".orderan-row, .detail-table")) tutupDetailOrder();
+    });
+}
+async function refreshHalamanOrder() {
+    resetFilterOrder();
+    cacheRincianOrder.clear();
+    detailOrderTerbuka = null;
+    getEl("txt-cari-data-orderan").focus();
+
+    if (viewAktifOrder === tabelOrder.key) {
+        await muatUlangViewAktifOrder();
     } else {
-        sortFieldDataOrderan = field;
-        sortDirectionOrderan = "asc";
+        selectTampilanOrder.setValue(tabelOrder.key, false);
+        await gantiTampilanOrder(tabelOrder.key);
     }
-
-    await loadTabelDataOrderan();
 }
-async function changePageOrderan(page) {
-    currentPageOrderan = page;
-    await renderHalamanOrderan();
-}
-function toggleDetailOrderan(id) {
-
-    const row = document.querySelector(
-        `.orderan-row[data-id="${id}"]`
-    );
-
-    const detail = document.querySelector(
-        `.detail-table[data-id="${id}"]`
-    );
-
-    if (!row || !detail) return;
-
-    const isOpened = openedDetailOrderanId === id;
-
-    // Tutup detail sebelumnya
-    if (openedDetailOrderanId !== null) {
-
-        const oldRow = document.querySelector(
-            `.orderan-row[data-id="${openedDetailOrderanId}"]`
-        );
-
-        const oldDetail = document.querySelector(
-            `.detail-table[data-id="${openedDetailOrderanId}"]`
-        );
-
-        oldRow?.classList.remove("selected");
-        oldDetail?.classList.remove("show");
-    }
-
-    if (isOpened) {
-        openedDetailOrderanId = null;
-        return;
-    }
-
-    openedDetailOrderanId = id;
-
-    row.classList.add("selected");
-    detail.classList.add("show");
-    muatRincianOrderan(id);
-
-    setTimeout(() => {
-        detail.scrollIntoView({
-            behavior: "smooth",
-            block: "nearest"
-        });
-    }, 50);
-}
-function closeDetailOrderanOutside(event) {
-
-    if (event.target.closest(".orderan-row, .detail-table")) {
-        return;
-    }
-
-    if (openedDetailOrderanId === null) {
-        return;
-    }
-
-    const row = document.querySelector(
-        `.orderan-row[data-id="${openedDetailOrderanId}"]`
-    );
-
-    const detail = document.querySelector(
-        `.detail-table[data-id="${openedDetailOrderanId}"]`
-    );
-
-    row?.classList.remove("selected");
-    detail?.classList.remove("show");
-
-    openedDetailOrderanId = null;
-    clearTimeout(timerCariOrderan);
-    reqIdOrderan++;                 // abaikan response yang masih berjalan
-    cacheRincianOrderan.clear();
-}
-async function destroyDataOrderan() {
-    document.removeEventListener("click", closeDetailOrderanOutside);
-
-    observerOrderan?.disconnect();
-    observerOrderan = null;
-
-    clearTimeout(timerCariOrderan);
-    reqIdOrderan++;
-    cacheRincianOrderan.clear();
-    openedDetailOrderanId = null;
+function muatUlangTabelOrder(kembaliKeHalaman1 = false) {
+    cacheRincianOrder.clear();
+    const view = VIEWS_ORDER[viewAktifOrder];
+    return (kembaliKeHalaman1 ? view.load() : view.reload());
 }
 
 //CRUD
-async function simpanDataOrderan(){
-    if(!selectUmkm){
-        tandaiInvalid(getEl('form-data-order-grid-kiri'));
-        showToast("Belum ada umkm yang dipilih!!","warning");
-        return;
-    }else if(rincian.length === 0){
-        tandaiInvalid(getEl('form-data-order-grid-kanan'));
-        showToast("Belum ada stiker yang dipilih!!","warning");
-        return;
-    }
-
-    const body = {
-        dataPenggunaId: penggunaAktif.id,
-        dataUmkmId: selectUmkm.id,
-        rincian: rincian.map(rinci =>({
-            dataStikerId: rinci.stikerId,
-            jumlah: rinci.jumlah
-        }))
-    };
-
-    await showLoading(
-        isEdit
-            ? "Mengubah Data Pembelian..."
-            : "Menyimpan Data Pembelian...");
-
-    try {
-        if(isEdit) {
-            const response = await apiFetch(`${BASE_URL_ORDERAN}/${selectOrderan.id}`, {
-                method: "PUT",
-                headers: {"Content-Type": "application/json"},
-                body: JSON.stringify(body)
-            });
-            if(await gagalSimpan(response)) return;
-        } else {
-            const response = await apiFetch(BASE_URL_ORDERAN, {
-                method: "POST",
-                headers: {"Content-Type": "application/json"},
-                body: JSON.stringify(body)
-            });
-            if(await gagalSimpan(response)) return;
-        }
-
-        await loadTabelDataOrderan(true);
-        closePopupOrderan();
-        showToast("Simpan data orderan berhasil..", "success")
-    } catch (e) {
-        showToast(e.message, "error");
-    } finally {
-        await hideLoading();
-    }
-}
 async function hapusDataOrderan(id){
     await showLoading("Menghapus Data Orderan...");
     try {
@@ -841,8 +446,8 @@ async function hapusDataOrderan(id){
         });
         
         if(await gagalHapus(response)) return;
-        
-        await loadTabelDataOrderan(true);
+
+        muatUlangTabelOrder(false);
         showToast("Hapus data orderan berhasil..", "success")
     } catch (e){
         showToast(e.message, "error");
@@ -861,249 +466,96 @@ function konfirmasiHapusDataOrderan(id) {
 }
 
 //DOWNLOAD DATA
-function showPopupDownloadOrderan(){
-    const popup = getEl("popup-download-data-orderan");
-
-    pickerDownload.clear();
-    resetRekap();
-
-    popup.classList.add("show");
-}
-function closePopupDownloadOrderan(){
-    getEl("popup-download-data-orderan")
-        .classList.remove("show");
-}
-async function initCustomSelectRekap(){
-
-    try {
-        renderRekapOptions();
-    } catch(error){
-        console.error(error);
-        dataKategori = [];
+async function ambilSemuaDataOrder(view) {
+    const UKURAN = 100;
+    let page = 1;
+    let totalPages = 1;
+    const data = {
+        semua: [],
+        label: view.judul,
+        totalElements: 0,
+        totalCetak: 0
     }
 
-    const customSelect = getEl("custom-select-data-rekap-orderan");
-    const selectedBox = customSelect.querySelector(".select-box");
+    do {
+        const response = await apiFetch(
+            `${view.endpoint}?${bangunQueryFilter(page, UKURAN, view.sort(), filterOrder)}`);
+        if (!response.ok) throw new Error("Gagal mengambil data untuk didownload!");
 
-    selectedBox.addEventListener("click", () => {
-        customSelect.classList.toggle("active");
-    })
+        const hasil = bacaResponsePage(await response.json());
+        data.semua.push(...hasil.items);
+        data.totalElements = hasil.totalElements;
+        data.totalCetak = hasil.totalCetak;
+        totalPages = hasil.totalPages;
+        page++;
+    } while (page <= totalPages);
 
-    document.addEventListener("click", (e) => {
-        if(!customSelect.contains(e.target)) {
-            customSelect.classList.remove("active");
-        }
-    })
-}
-function renderRekapOptions() {
-    const optionsContainer = getEl("options-data-rekap-orderan");
-
-    const options = [
-        { id: "Semua", nama: "Semua" },
-        { id: "UMKM", nama: "UMKM" },
-        { id: "STIKER", nama: "Stiker" }
-    ];
-
-    optionsContainer.innerHTML = options.map(option => `
-        <div
-            class="option"
-            data-id="${option.id}"
-        >
-            ${option.nama}
-        </div>
-    `).join("");
-
-    initOptionsRekap();
-}
-function initOptionsRekap() {
-    const customSelect = getEl("custom-select-data-rekap-orderan");
-    const selectedText = getEl("selected-text-data-rekap-orderan");
-
-    document.querySelectorAll("#options-data-rekap-orderan .option")
-        .forEach(option => {
-            option.addEventListener("click", function () {
-
-                selectedText.textContent = this.textContent;
-                selectedText.classList.remove("empty");
-
-                selectedRekap = this.dataset.id;
-
-                customSelect.classList.add("filled");
-                customSelect.classList.remove("active");
-            });
-        });
-}
-function resetRekap() {
-    const customSelect = getEl("custom-select-data-rekap-orderan");
-    const selectedText = getEl("selected-text-data-rekap-orderan");
-
-    // Pilih "Semua"
-    selectedRekap = "";
-
-    selectedText.textContent = "";
-    selectedText.classList.add("empty");
-
-    customSelect.classList
-        .remove(
-            "filled",
-            "active"
-        );
-}
-async function fetchDownloadOrderan(kategori, awal, akhir) {
-    const params = new URLSearchParams({
-        kategori: kategori,
-        tanggalAwal: awal,
-        tanggalAkhir: akhir
-    });
-
-    const response = await apiFetch(`${BASE_URL_ORDERAN}/laporan?${params}`);
-
-    if(!response.ok){
-        showToast("Gagal memuat data!!","error")
-    }
-
-    return await response.json();
-}
-function validasiDownload(){
-    let valid = true;
-    const kategori = getEl("selected-text-data-rekap-orderan").textContent.trim();
-
-    if(kategori === "") {
-        tandaiInvalid(getEl("custom-select-data-rekap-orderan"))
-        valid = false;
-        showToast("Pilh Kategori Download!!","warning")
-    }
-    return valid;
+    return data;
 }
 async function downloadDataOrderan() {
-    if (!validasiDownload()) return;
-    await showLoading("Download Data Orderan..");
+    const view = VIEWS_ORDER[viewAktifOrder];
+    if (!view?.download) return;
 
-    let namaFile = "";
-    let header = [];
-    let rows = [];
-
-    let awal = "";
-    let akhir = "";
-
-    if (tanggalAwalDownloadOrderan && tanggalAkhirDownloadOrderan) {
-        awal = formatTanggalFile(tanggalAwalDownloadOrderan);
-        akhir = formatTanggalFile(tanggalAkhirDownloadOrderan);
-    }
+    const { nama, header, baris } = view.download;
+    await showLoading(`Download ${nama.replaceAll("_", " ")}..`);
 
     try {
-        const downloadData = await fetchDownloadOrderan(
-            selectedRekap,
-            awal,
-            akhir
-        );
-
-        if(selectedRekap === "Semua"){
-            header = [
-                "No",
-                "Tanggal",
-                "Nama Usaha",
-                "Kode Stiker",
-                "Nama Stiker",
-                "Ukuran Stiker",
-                "Jumlah"
-            ];
-
-            rows = downloadData.map((item, index) => [
-                index + 1,
-                formatTanggalTanpaJam(item.tanggal),
-                item.namaUmkm,
-                item.kodeStiker,
-                item.namaStiker,
-                item.ukuranStiker,
-                `${item.jumlah} Lembar`
-            ]);
-
-            namaFile = "Data_Orderan_Semua"
-
-        } else if(selectedRekap === "UMKM"){
-            header = [
-                "No",
-                "Nama Usaha",
-                "Total Cetak"
-            ];
-
-            rows = downloadData.map((item, index) => [
-                index + 1,
-                item.namaUmkm,
-                `${item.jumlah} Lembar`
-            ]);
-
-            namaFile = "Data_Orderan_UMKM"
-
-        } else if(selectedRekap === "STIKER"){
-            header = [
-                "No",
-                "Nama Usaha",
-                "Kode Stiker",
-                "Nama Stiker",
-                "Ukuran Stiker",
-                "Total Cetak"
-            ];
-
-            rows = downloadData.map((item, index) => [
-                index + 1,
-                item.namaUmkm,
-                item.kodeStiker,
-                item.namaStiker,
-                `${item.panjang} x ${item.lebar}`,
-                `${item.jumlah} Lembar`
-            ]);
-
-            namaFile = "Data_Orderan_Stiker"
+        const data = await ambilSemuaDataOrder(view);   // di downloadDataPembelian
+        console.log(data);
+        if (!data.semua.length) {
+            showToast("Tidak ada data untuk didownload", "error");
+            return;
         }
 
         const csv = [
             header,
-            ...rows
+            ...data.semua.map(baris),
+            [],
+            [`Total ${data.label}: ${data.totalElements}`],
+            [`Total Cetak ${data.label}: ${data.totalCetak}`],
+            [`Didownload pada tanggal: ${formatTanggal(new Date())}`]
         ]
-            .map(row => row.join("|"))
+            .map(row => row.join(PEMISAH_CSV))
             .join("\n");
 
-        const blob = new Blob(
-            ["\uFEFF" + csv],
-            {type: "text/csv;charset=utf-8;"}
-        );
-
-        const url = URL.createObjectURL(blob);
-
-        const a = document.createElement("a");
-        a.href = url;
-
-        // Nama file
-        if (tanggalAwalDownloadOrderan && tanggalAkhirDownloadOrderan) {
-            const awal = formatTanggalFile(tanggalAwalDownloadOrderan);
-            const akhir = formatTanggalFile(tanggalAkhirDownloadOrderan);
-            a.download = `${namaFile}_${awal}_${akhir}.csv`;
-        } else {
-            a.download = `${namaFile}.csv`;
+        // Nama file ikut rentang tanggal filter bila ada
+        let namaFile = nama;
+        if (filterOrder.awal || filterOrder.akhir) {
+            const awal  = formatTanggalFile(filterOrder.awal  || filterOrder.akhir);
+            const akhir = formatTanggalFile(filterOrder.akhir || filterOrder.awal);
+            namaFile += `_${awal}_${akhir}`;
         }
 
+        const url = URL.createObjectURL(
+            new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" }));
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `${namaFile}.csv`;
         a.click();
-
-        URL.revokeObjectURL(url);
-
-    } catch(error){
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (error) {
         console.error(error);
-        showToast(error, "error")
+        showToast(error.message, "error");
     } finally {
         await hideLoading();
     }
 
 }
 
+
+function destroyDataOrderan() {
+    pembersihOrder.forEach(lepas => lepas());
+    pembersihOrder.length = 0;
+
+    VIEWS_ORDER[viewAktifOrder]?.destroy();
+    tokenGantiViewOrder++;
+    viewAktifOrder = null;
+
+    cacheRincianOrder.clear();
+    detailOrderTerbuka = null;
+}
+
 window.initDataOrderan = initDataOrderan;
-window.updateJumlahCetakDataOrder = updateJumlahCetakDataOrder;
-window.hapusStikerDataOrder = hapusStikerDataOrder;
-window.sortTabelOrderan = sortTabelOrderan;
 window.destroyDataOrderan = destroyDataOrderan;
-window.toggleDetailOrderan = toggleDetailOrderan;
-window.showPopupOrderan = showPopupOrderan;
 window.tampilPopupCetakOrderan = tampilPopupCetakOrderan;
 window.konfirmasiHapusDataOrderan = konfirmasiHapusDataOrderan;
-window.lihatStikerOrderan = lihatStikerOrderan;

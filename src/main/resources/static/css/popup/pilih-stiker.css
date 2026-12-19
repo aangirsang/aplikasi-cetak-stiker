@@ -1,7 +1,9 @@
 /* =========================================================
    PILIH STIKER
    ========================================================= */
-
+#popup-pilih-stiker{
+    z-index: 1003;
+}
 /*popup-pilih-stiker.css*/
 .popup-content-pilih-stiker {
     padding: var(--card-padding);

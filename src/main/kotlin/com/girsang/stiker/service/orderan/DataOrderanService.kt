@@ -24,6 +24,7 @@ import com.girsang.stiker.service.persediaan.StokService
 import org.springframework.data.domain.PageRequest
 import org.springframework.data.domain.Pageable
 import org.springframework.data.domain.Sort
+import org.springframework.data.jpa.domain.JpaSort
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.LocalDate
@@ -247,10 +248,19 @@ class DataOrderanService(
         awal: Long?,
         akhir: Long?,
         kata: String?,
+        sortParam: String?,
         page: Int,
         size: Int
     ): OrderanTabelPageResponse {
-        val pageable = PageRequest.of(page.coerceAtLeast(0), size.coerceIn(1, 100))
+        val sort = buatSort(
+            sortParam,
+            SORT_ORDER,
+            Sort.by(Sort.Direction.DESC, "o.tanggal")
+                .and(Sort.by(Sort.Direction.DESC, "o.id")),
+            pemecah = "o.id"
+        )
+
+        val pageable = PageRequest.of(page.coerceAtLeast(0), size.coerceIn(1, 100), sort)
         val kataBersih = kata?.trim()?.ifBlank { null }
 
         val hasil = repoOrder.findTabelOrder(awal, akhir, kataBersih, pageable)
@@ -281,8 +291,9 @@ class DataOrderanService(
         val sort = buatSort(
             sortParam,
             SORT_ORDER_RINCI,
-            Sort.by(Sort.Direction.DESC, "dataOrderan.tanggal")
-                .and(Sort.by(Sort.Direction.DESC, "id"))
+            Sort.by(Sort.Direction.DESC, "o.tanggal")
+                .and(Sort.by(Sort.Direction.DESC, "r.id")),
+            pemecah = "r.id"
         )
         val pageable = PageRequest.of(page.coerceAtLeast(0), size.coerceIn(1, 100), sort)
         val kataBersih = kata?.trim()?.ifBlank { null }
@@ -308,8 +319,9 @@ class DataOrderanService(
         val sort = buatSort(
             sortParam,
             SORT_ORDER_UMKM,
-            Sort.by(Sort.Direction.ASC, "dataStiker.dataUmkm.namaUsaha")
-                .and(Sort.by(Sort.Direction.DESC, "id"))
+            Sort.by(Sort.Direction.ASC, "u.namaUsaha")
+                .and(Sort.by(Sort.Direction.DESC, "u.id")),
+            pemecah = "u.id"
         )
         val pageable = PageRequest.of(page.coerceAtLeast(0), size.coerceIn(1, 100), sort)
         val kataBersih = kata?.trim()?.ifBlank { null }
@@ -335,8 +347,9 @@ class DataOrderanService(
         val sort = buatSort(
             sortParam,
             SORT_ORDER_STIKER,
-            Sort.by(Sort.Direction.ASC, "dataStiker.namaStiker")
-                .and(Sort.by(Sort.Direction.DESC, "id"))
+            Sort.by(Sort.Direction.ASC, "s.namaStiker")
+                .and(Sort.by(Sort.Direction.DESC, "s.id")),
+            pemecah = "s.id"
         )
         val pageable = PageRequest.of(page.coerceAtLeast(0), size.coerceIn(1, 100), sort)
         val kataBersih = kata?.trim()?.ifBlank { null }
@@ -351,29 +364,43 @@ class DataOrderanService(
     }
 
 
-    private fun buatSort(param: String?, peta: Map<String, String>, default: Sort): Sort {
+    private fun buatSort(
+        param: String?,
+        peta: Map<String, String>,
+        default: Sort,
+        pemecah: String = "id"
+    ): Sort {
         val bagian = (param ?: "").split(",")
         val path = peta[bagian.getOrNull(0)] ?: return default
         val arah = if (bagian.getOrNull(1).equals("desc", true)) Sort.Direction.DESC else Sort.Direction.ASC
-        return Sort.by(arah, path).and(Sort.by(Sort.Direction.DESC, "id"))
+        return JpaSort.unsafe(arah, path).and(JpaSort.unsafe(Sort.Direction.DESC, pemecah))
     }
 
+    private val SORT_ORDER = mapOf(
+        "tanggal"       to "tanggal",
+        "faktur"        to "faktur",
+        "namaUsaha"     to "dataUMKM.namaUsaha",
+        "totalStiker"   to "totalStiker"
+    )
+
     private val SORT_ORDER_RINCI = mapOf(
-        "tanggal"       to "dataOrderan.tanggal",
-        "faktur"        to "dataOrderan.faktur",
-        "namaUsaha"     to "dataStiker.dataUmkm.namaUsaha",
-        "namaAnycut"    to "dataStiker.namaAnycut",
-        "namaStiker"    to "dataStiker.namaStiker",
-        "jumlah"        to "jumlah"
+        "tanggal"       to "o.tanggal",
+        "faktur"        to "o.faktur",
+        "namaUsaha"     to "u.namaUsaha",
+        "namaAnycut"    to "s.namaAnycut",
+        "namaStiker"    to "s.namaStiker",
+        "jumlah"        to "r.jumlah"
     )
 
     private val SORT_ORDER_UMKM = mapOf(
-        "namaUsaha"     to "dataStiker.dataUmkm.namaUsaha",
-        "jumlah"        to "jumlah"
+        "namaUsaha"     to "u.namaUsaha",
+        "jumlah"        to "SUM(r.jumlah)"
     )
 
     private val SORT_ORDER_STIKER = mapOf(
-        "namaStiker"    to "dataStiker.namaStiker",
-        "jumlah"        to "jumlah"
+        "namaUsaha"  to "u.namaUsaha",
+        "namaAnycut" to "s.namaAnycut",
+        "namaStiker" to "s.namaStiker",
+        "jumlah"     to "SUM(r.jumlah)"
     )
 }

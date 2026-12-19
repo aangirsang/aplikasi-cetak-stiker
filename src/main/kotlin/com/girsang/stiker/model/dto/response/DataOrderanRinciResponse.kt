@@ -27,6 +27,7 @@ data class DataTabelOrderanRinciResponse(
     val id: String,
     val stikerId: String,
     val kodeStiker: String,
+    val namaAnycut: String?,
     val namaStiker: String,
     val ukuranStiker: String,
     val jumlah: Int,
@@ -64,6 +65,8 @@ data class PageRekapUmkmOrderResponse(
 
 data class TabelRekapStikerOrderResponse(
     val id: String,
+    val namaAnycut: String?,
+    val namaUsaha: String,
     val namaStiker: String,
     val jumlah: Long
 )

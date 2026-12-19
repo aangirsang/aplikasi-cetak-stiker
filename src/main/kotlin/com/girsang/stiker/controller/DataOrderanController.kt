@@ -150,10 +150,11 @@ class DataOrderanController(
         @RequestParam(required = false) awal: Long?,
         @RequestParam(required = false) akhir: Long?,
         @RequestParam(required = false) kata: String?,
+        @RequestParam(required = false) sort: String?,
         @RequestParam(defaultValue = "0") page: Int,
         @RequestParam(defaultValue = "20") size: Int
     ): OrderanTabelPageResponse {
-        return serviceOrder.tabelDataOrderan(awal, akhir, kata, page, size)
+        return serviceOrder.tabelDataOrderan(awal, akhir, kata, sort, page, size)
     }
 
     @GetMapping("/{id}/rincian")

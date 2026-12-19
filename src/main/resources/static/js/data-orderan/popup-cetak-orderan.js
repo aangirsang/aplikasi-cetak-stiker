@@ -1,6 +1,22 @@
 let selectOrderan = null;
 let selectRincian = [];
 
+let dataRincianCetak = [];
+let callbackTutupCetak = null;
+
+
+const listCetakOrder = buatViewList({
+    key: "cetak-order-list",
+    listId: "popup-cetak-oreran-list",
+    label: "stiker",
+    dataLokal: () => dataRincianCetak,
+    semuaItem: true,          // tampilkan semua, tanpa paging
+    idPagination: null,       // popup tidak punya pagination
+    pesanKosong: "Belum ada stiker dipilih",
+    sortDefault: { field: "namaStiker", arah: "asc" },
+    htmlItem: createCardStikerCetakOrder   // fungsi dari jawaban sebelumnya
+});
+
 async function initPopupCetakOrderan() {
     await initPopupLihatStiker();
 
@@ -16,54 +32,66 @@ async function initPopupCetakOrderan() {
 
     document.body.insertAdjacentHTML("beforeend", html);
 
+    getEl("btn-edit-cetak-oreran")
+        .addEventListener("click",
+            () => showPopupOrderan(selectOrderan.id, async () => {
+                await isiPopupCetakOrderan(selectOrderan.id);
+            }));
+
     getEl("btn-batal-cetak-oreran")
         .addEventListener("click", tutupPopupCetakOrderan);
 }
-function showPopupCetakOrderan(orderan) {
-    selectOrderan = orderan;
-    selectRincian = orderan.rincian
+
+//POPUP
+async function isiPopupCetakOrderan(id) {
+
+    const response = await apiFetch(`${BASE_URL_ORDERAN}/${id}`);
+    if (!response.ok) return showToast("Gagal mengambil data!!", "error");
+
+    selectOrderan = await response.json();
+    selectRincian = selectOrderan.rincian
+
     getEl("popup-cetak-orderan-title")
         .textContent = `Cetak Orderan`;
 
     getEl("popup-cetak-orderan-faktur")
-        .textContent = orderan.faktur;
+        .textContent = selectOrderan.faktur;
 
     getEl("popup-cetak-orderan-tanggal")
-        .textContent = formatTanggal(orderan.tanggal);
+        .textContent = formatTanggal(selectOrderan.tanggal);
 
     getEl("popup-cetak-orderan-jumlah")
-        .textContent = `${orderan.totalStiker} Lembar`;
+        .textContent = `${selectOrderan.totalStiker} Lembar`;
 
     getEl("popup-cetak-orderan-umkm").textContent =
-        `${orderan.namaPemilik} - ${orderan.namaUmkm}`;
+        `${selectOrderan.namaPemilik} - ${selectOrderan.namaUmkm}`;
 
-    renderListStikerCetakOrder(orderan.rincian)
+    renderListStikerCetakOrder(selectOrderan.rincian)
+}
+async function showPopupCetakOrderan(id, onTutup = null) {
+    callbackTutupCetak = onTutup;
+
+    await isiPopupCetakOrderan(id);
 
     getEl("popup-cetak-orderan")
         .classList.add("show");
 }
-function renderListStikerCetakOrder(rincian){
+function tutupPopupCetakOrderan() {
+    listCetakOrder.destroy();
 
-    const container =
-        getEl("popup-cetak-oreran-list");
+    getEl("popup-cetak-orderan")
+        .classList.remove("show");
 
-    if(!rincian ||
-        rincian.length === 0){
+    callbackTutupCetak?.();
+    callbackTutupCetak = null;
+}
 
-        container.innerHTML = `
-            <div class="empty-data">
-                Belum ada stiker dipilih
-            </div>
-        `;
-
-        return;
-    }
-
-    container.innerHTML =
-        rincian.map(rinci => `
+//LIST DATA
+function createCardStikerCetakOrder(rinci) {
+    return `
         <div class="item-card"
-        id="item-card-${rinci.stikerId}"
-        onclick="lihatStikerCetak('${rinci.stikerId}')">
+             id="item-card-${rinci.stikerId}"
+             onclick="lihatStikerCetak('${rinci.stikerId}')">
 
             <div class="stiker-image">
                 <img
@@ -73,50 +101,30 @@ function renderListStikerCetakOrder(rincian){
             </div>
 
             <div class="stiker-info">
-                <div class="stiker-nama">
-                    ${rinci.namaStiker}
-                </div>
-
-                <div class="stiker-ukuran">
-                    ${rinci.ukuranStiker} cm
-                </div>
+                <div class="stiker-nama">${rinci.namaStiker}</div>
+                <div class="stiker-ukuran">${rinci.ukuranStiker} cm</div>
             </div>
 
             <div class="jumlah-cetak-group">
-
-                <label>Jumlah Cetak</label>
-            
-                <div class="input-jumlah-wrapper">
-                    <input
-                        type="text"
-                        value="${rinci.jumlah || ''}"
-                        readonly>
-            
-                    <span class="input-satuan-lembar">Lembar</span>
+                <div class="jumlah-cetak-label">
+                    Jumlah Cetak: <strong>${rinci.jumlah || 0} Lembar</strong>
                 </div>
-                
-                <button
-                    type="button"
-                    onclick="
-                    event.stopPropagation();
-                    cetakTIFF('${rinci.stikerId}')
-                    ">
+                <button type="button"
+                        onclick="event.stopPropagation(); cetakTIFF('${rinci.stikerId}')">
                     Cetak
                 </button>
-                            
             </div>
-
-
         </div>
-    `).join("");
+    `;
+}
+function renderListStikerCetakOrder(rincian) {
+    dataRincianCetak = rincian || [];
+    listCetakOrder.load();   // pertama kali / saat popup dibuka
 }
 async function lihatStikerCetak(id) {
-    await showPopupLihatStiker(id);
-}
-
-function tutupPopupCetakOrderan() {
-    getEl("popup-cetak-orderan")
-        .classList.remove("show");
+    await showPopupLihatStiker(id, async () => {
+        await isiPopupCetakOrderan(selectOrderan.id);
+    });
 }
 
 window.initPopupCetakOrderan = initPopupCetakOrderan;

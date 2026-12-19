@@ -70,6 +70,7 @@ class DataOrderanMapper {
             id = entity.id,
             stikerId = entity.dataStiker.id,
             kodeStiker = entity.dataStiker.kodeStiker,
+            namaAnycut = entity.dataStiker.namaAnycut,
             namaStiker = entity.dataStiker.namaStiker,
             ukuranStiker = "${formatAngka(entity.dataStiker.panjang)} X ${formatAngka(entity.dataStiker.lebar)}",
             jumlah = entity.jumlah

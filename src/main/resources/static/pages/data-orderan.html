@@ -34,85 +34,92 @@
         </div>
 
     </div>
+
     <!-- TABLE -->
     <div class="table-page-container">
-        <div class="tabel-page-card">
-            <table class="tbl-data">
-                <thead>
-                <tr>
-                    <th>Faktur</th>
-                    <th>Tanggal</th>
-                    <th>Nama Usaha</th>
-                    <th>Total Stiker</th>
-                </tr>
-                </thead>
-                <tbody id="tbl-body-data-orderan"></tbody>
-            </table>
+
+        <!-- DATA ORDERAN -->
+        <div class="view-container" id="tabel-order" hidden>
+            <div class="tabel-page-card">
+                <table class="tbl-data">
+                    <thead>
+                    <tr>
+                        <th data-urut="faktur">Faktur</th>
+                        <th data-urut="tanggal">Tanggal</th>
+                        <th data-urut="namaUsaha">Nama Usaha</th>
+                        <th data-urut="totalStiker">Total Stiker</th>
+                    </tr>
+                    </thead>
+                    <tbody id="tbl-body-data-order"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- DATA ORDERAN RINCI-->
+        <div class="view-container" id="tabel-order-rinci" hidden>
+            <div class="tabel-page-card">
+                <table class="tbl-data">
+                    <thead>
+                    <tr>
+                        <th data-urut="tanggal">Tanggal</th>
+                        <th data-urut="faktur">Faktur</th>
+                        <th data-urut="namaUsaha">Nama Usaha</th>
+                        <th data-urut="namaStiker">Nama Stiker</th>
+                        <th data-urut="jumlah">Total Stiker</th>
+                    </tr>
+                    </thead>
+                    <tbody id="tbl-body-data-order-rinci"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- DATA ORDERAN REKAP UMKM-->
+        <div class="view-container" id="tabel-order-rekap-umkm" hidden>
+            <div class="tabel-page-card">
+                <table class="tbl-data">
+                    <thead>
+                    <tr>
+                        <th data-urut="namaUsaha">Nama Usaha</th>
+                        <th data-urut="jumlah">Total Stiker</th>
+                    </tr>
+                    </thead>
+                    <tbody id="tbl-body-data-order-rekap-umkm"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- DATA ORDERAN REKAP STIKER-->
+        <div class="view-container" id="tabel-order-rekap-stiker" hidden>
+            <div class="tabel-page-card">
+                <table class="tbl-data">
+                    <thead>
+                    <tr>
+                        <th data-urut="namaUsaha">Nama Usaha</th>
+                        <th data-urut="namaAnycut">Nama Anycut</th>
+                        <th data-urut="namaStiker">Nama Stiker</th>
+                        <th data-urut="jumlah">Total Stiker</th>
+                    </tr>
+                    </thead>
+                    <tbody id="tbl-body-data-order-rekap-stiker"></tbody>
+                </table>
+            </div>
         </div>
         <div id="pagination-bar" class="pagination-bar">
-            <div id="order-count" class="pagination-info pagination-left">Total order: 0</div>
+            <div class="view-table">
+                <div class="custom-select" id="custom-select-data-order">
+                    <label class="select-label">Tampilan</label>
+                    <div class="select-box">
+                        <span id="selected-text-data-order" class="empty"></span>
+                        <span class="arrow">▼</span>
+                    </div>
+                    <div class="options" id="options-data-order"></div>
+                </div>
+            </div>
             <div id="pagination" class="pagination"></div>
-            <div id="print-count" class="pagination-info pagination-right">Total cetak: 0</div>
-        </div>
-    </div>
-    <!-- POPUP ORDERAN -->
-    <div class="popup" id="popup-data-orderan">
-        <div class="content-popup-data-order">
-            <form id="form-data-order">
-                <div class="form-data-order-atas">
-                    <div class="form-data-order-atas-kiri">
-                        <h2 id="title-popup-data-orderan">Data Orderan</h2>
-                        <h2 id="data-order-umkm">Nama Pemilik - Nama Usaha</h2>
-                    </div>
-                    <div class="form-data-order-atas-kanan">
-                        <label id="data-order-tanggal">Tanggal Orderan</label>
-                        <label id="data-order-faktur">Faktur</label>
-                        <label id="data-order-jumlah">10 Lembar</label>
-                    </div>
-                </div>
-                <div class="form-data-order-grid">
-
-                    <div class="form-data-order-grid-kanan" id="form-data-order-grid-kanan">
-                        <div id="data-order-stiker-list" class="data-order-stiker-list"></div>
-                        <button type="button" id="btn-stiker-data-order">Tambah Stiker</button>
-                    </div>
-                </div>
-                <div class="popup-actions">
-                    <button type="button" id="btn-simpan-data-order">Simpan</button>
-                    <button type="button" id="btn-batal-data-order">Batal</button>
-                </div>
-            </form>
-        </div>
-    </div>
-
-    <!--POPUP DOWNLOAD PENYESUAIAN-->
-    <div class="popup" id="popup-download-data-orderan">
-        <div class="content-popup-download-data-orderan">
-            <form id="form-popup-download-data-orderan">
-                <h2 id="popup-download-data-orderan-title">Download Data Orderan</h2>
-                <div class="isi-popup-download-data-orderan">
-                    <div class="date-range-box">
-                        <span class="material-symbols-sharp">calendar_month</span>
-                        <label for="cari-range-tanggal-download-data-orderan"></label><input
-                                type="text"
-                                id="cari-range-tanggal-download-data-orderan"
-                                placeholder="Pilih rentang tanggal">
-                    </div>
-                    <div class="custom-select" id="custom-select-data-rekap-orderan">
-                        <label class="select-label">Pilih Rekap</label>
-                        <div class="select-box">
-                            <span id="selected-text-data-rekap-orderan" class="empty"></span>
-                            <span class="arrow">▼</span>
-                        </div>
-                        <div class="options" id="options-data-rekap-orderan"></div>
-                    </div>
-                </div>
-
-                <div class="popup-actions">
-                    <button type="button" id="btn-popup-download-data-orderan-download">Download</button>
-                    <button type="button" id="btn-popup-download-data-orderan-batal">Batal</button>
-                </div>
-            </form>
+            <div class="pagination-right-group">
+                <div id="order-count" class="pagination-info">Total order: 0</div>
+                <div id="order-cetak-count" class="pagination-info">Total cetak: 0</div>
+            </div>
         </div>
     </div>
 </div>

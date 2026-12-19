@@ -79,7 +79,6 @@ interface DataOrderanRepository: JpaRepository<DataOrderan, String> {
           AND (:kata IS NULL
                OR LOWER(o.faktur) LIKE LOWER(CONCAT('%', :kata, '%'))
                OR LOWER(o.dataUMKM.namaUsaha) LIKE LOWER(CONCAT('%', :kata, '%')))
-        ORDER BY o.tanggal DESC, o.id DESC
     """,
         countQuery = """
         SELECT COUNT(o)

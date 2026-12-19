@@ -101,6 +101,10 @@
 }
 
 /*data-orderan.css*/
+
+#popup-data-orderan{
+    z-index: 1000;
+}
 .content-popup-data-order,
 .content-popup-cetak-orderan {
     padding: var(--card-padding);
@@ -303,5 +307,5 @@
 }
 
 .popup-cetak-oreran-list .item-card{
-    height: 30.5rem;
+    height: 26rem;
 }
